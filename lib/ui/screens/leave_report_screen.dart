@@ -3,13 +3,10 @@ import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/leave_report_response.dart';
 import 'package:leavego_app/ui/screens/leave_detail_screen.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
-
-const Color _reportPrimary = AppTheme.navy;
-const Color _reportMuted = Color(0xFF6A778B);
-const Color _reportSecondaryText = Color(0xFF4C4C4C);
 
 const _statusOptions = <String>[
   'approved',
@@ -128,10 +125,15 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
   }
 
   Future<void> _openFilters() async {
+    final colors = AppColors.of(context);
     final updated = await showModalBottomSheet<LeaveReportFilters>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: colors.scaffoldBackground,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: colors.borderStrong, width: 0.5),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (context) => _LeaveReportFiltersSheet(initialFilters: _filters),
     );
     if (updated == null || !mounted) return;
@@ -254,6 +256,7 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final items = _appController.leaveReportItems;
     final total = _appController.leaveReportTotal;
     final isLoading = _appController.leaveReportLoading;
@@ -261,16 +264,16 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
     final chips = _buildFilterChips();
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _reportPrimary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           'Leave Report',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
@@ -280,13 +283,14 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
           IconButton(
             tooltip: 'Filters',
             onPressed: _openFilters,
-            icon: const Icon(Icons.tune_rounded, color: _reportPrimary),
+            icon: Icon(Icons.tune_rounded, color: colors.primary),
           ),
         ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _onRefresh,
+          color: colors.primary,
           child: ListView(
             controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
@@ -334,13 +338,13 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+                    border: Border.all(color: colors.border, width: 0.5),
                   ),
                   child: Text(
                     'No leave records found for the selected filters.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: _reportMuted),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
                   ),
                 )
               else
@@ -369,6 +373,10 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
                   padding: const EdgeInsets.only(top: 6),
                   child: OutlinedButton(
                     onPressed: _appController.loadMoreLeaveReport,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.primary),
+                    ),
                     child: const Text('Load more'),
                   ),
                 )
@@ -380,7 +388,7 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
                       total > 0
                           ? 'Showing ${items.length} of $total record(s)'
                           : 'Showing all ${items.length} record(s)',
-                      style: theme.textTheme.bodySmall?.copyWith(color: _reportMuted),
+                      style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary),
                     ),
                   ),
                 ),
@@ -398,25 +406,24 @@ class _FilterChip extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback? onClear;
-  static const Color _chipBg = Color(0xFFE5F1FE);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: EdgeInsets.fromLTRB(10, 6, onClear == null ? 12 : 6, 6),
       decoration: BoxDecoration(
-        color: _chipBg,
+        color: colors.chipBackground,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.navy),
+          Icon(icon, size: 14, color: colors.primary),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
-              color: AppTheme.navy,
+            style: TextStyle(
+              color: colors.primary,
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
@@ -426,9 +433,9 @@ class _FilterChip extends StatelessWidget {
             InkWell(
               onTap: onClear,
               borderRadius: BorderRadius.circular(999),
-              child: const Padding(
-                padding: EdgeInsets.all(3),
-                child: Icon(Icons.close_rounded, size: 14, color: _reportMuted),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Icon(Icons.close_rounded, size: 14, color: colors.textSecondary),
               ),
             ),
           ],
@@ -539,17 +546,65 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
     );
   }
 
+  TextStyle _fieldTextStyle(AppColors colors) {
+    return TextStyle(
+      fontSize: 14,
+      color: colors.textPrimary,
+      fontWeight: FontWeight.w400,
+    );
+  }
+
+  InputDecoration _filterDecoration(
+    AppColors colors, {
+    required String label,
+    String? hint,
+    Widget? suffixIcon,
+  }) {
+    final borderRadius = BorderRadius.circular(AppTheme.controlRadius);
+    final border = BorderSide(color: colors.inputBorder, width: 0.5);
+    final focusedBorder = BorderSide(color: colors.inputBorderFocused, width: 1);
+    final labelStyle = TextStyle(
+      color: colors.textSecondary,
+      fontWeight: FontWeight.w500,
+      fontSize: 14,
+    );
+
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      hintStyle: TextStyle(color: colors.textHint, fontWeight: FontWeight.w400),
+      labelStyle: labelStyle,
+      floatingLabelStyle: labelStyle,
+      filled: true,
+      fillColor: colors.inputFill,
+      suffixIcon: suffixIcon,
+      border: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
+      enabledBorder: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
+      focusedBorder: OutlineInputBorder(borderRadius: borderRadius, borderSide: focusedBorder),
+      disabledBorder: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    );
+  }
+
+  Widget _dropdownLabel(AppColors colors, String text) {
+    return Text(
+      text,
+      overflow: TextOverflow.ellipsis,
+      style: _fieldTextStyle(colors),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final media = MediaQuery.of(context);
 
-    return Container(
+    final fieldStyle = _fieldTextStyle(colors);
+    final dropdownIcon = Icon(Icons.keyboard_arrow_down_rounded, color: colors.primary, size: 28);
+
+    return SizedBox(
       height: media.size.height * 0.82,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       child: Column(
         children: [
           const SizedBox(height: 10),
@@ -557,7 +612,7 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
             width: 42,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFD7DEEA),
+              color: colors.divider,
               borderRadius: BorderRadius.circular(999),
             ),
           ),
@@ -571,25 +626,22 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       fontSize: 18,
-                      color: Colors.black,
+                      color: colors.textPrimary,
                     ),
                   ),
                 ),
                 TextButton(
                   onPressed: _resetFilters,
+                  style: TextButton.styleFrom(foregroundColor: colors.primary),
                   child: const Text(
                     'Reset',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: _reportPrimary,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1),
+          Divider(height: 1, color: colors.divider),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -598,13 +650,19 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                   key: ValueKey<String?>('employee-$_employeeId'),
                   initialValue: _employeeId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Employee'),
+                  dropdownColor: colors.surface,
+                  icon: dropdownIcon,
+                  style: fieldStyle,
+                  decoration: _filterDecoration(colors, label: 'Employee'),
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('All employees')),
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: _dropdownLabel(colors, 'All employees'),
+                    ),
                     ..._appController.employees.map(
                       (employee) => DropdownMenuItem<String?>(
                         value: employee.id.toString(),
-                        child: Text(employee.name, overflow: TextOverflow.ellipsis),
+                        child: _dropdownLabel(colors, employee.name),
                       ),
                     ),
                   ],
@@ -615,13 +673,19 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                   key: ValueKey<String?>('department-$_departmentId'),
                   initialValue: _departmentId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Department'),
+                  dropdownColor: colors.surface,
+                  icon: dropdownIcon,
+                  style: fieldStyle,
+                  decoration: _filterDecoration(colors, label: 'Department'),
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('All departments')),
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: _dropdownLabel(colors, 'All departments'),
+                    ),
                     ..._appController.departments.map(
                       (department) => DropdownMenuItem<String?>(
                         value: department.id.toString(),
-                        child: Text(department.name, overflow: TextOverflow.ellipsis),
+                        child: _dropdownLabel(colors, department.name),
                       ),
                     ),
                   ],
@@ -632,13 +696,19 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                   key: ValueKey<String?>('leave-type-$_leaveTypeId'),
                   initialValue: _leaveTypeId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Leave type'),
+                  dropdownColor: colors.surface,
+                  icon: dropdownIcon,
+                  style: fieldStyle,
+                  decoration: _filterDecoration(colors, label: 'Leave type'),
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('All leave types')),
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: _dropdownLabel(colors, 'All leave types'),
+                    ),
                     ..._appController.leaveTypes.map(
                       (type) => DropdownMenuItem<String?>(
                         value: type.id,
-                        child: Text(type.name, overflow: TextOverflow.ellipsis),
+                        child: _dropdownLabel(colors, type.name),
                       ),
                     ),
                   ],
@@ -648,12 +718,20 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                 DropdownButtonFormField<String?>(
                   initialValue: _status,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Status'),
+                  dropdownColor: colors.surface,
+                  icon: dropdownIcon,
+                  style: fieldStyle,
+                  decoration: _filterDecoration(colors, label: 'Status'),
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('All statuses')),
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: _dropdownLabel(colors, 'All statuses'),
+                    ),
                     ..._statusOptions.map(
-                      (status) =>
-                          DropdownMenuItem<String?>(value: status, child: Text(_toLabel(status))),
+                      (status) => DropdownMenuItem<String?>(
+                        value: status,
+                        child: _dropdownLabel(colors, _toLabel(status)),
+                      ),
                     ),
                   ],
                   onChanged: (value) => setState(() => _status = value),
@@ -662,22 +740,28 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                 TextField(
                   controller: _fromController,
                   readOnly: true,
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
                   onTap: () => _pickDate(controller: _fromController),
-                  decoration: const InputDecoration(
-                    labelText: 'From',
-                    hintText: 'YYYY-MM-DD',
-                    suffixIcon: Icon(Icons.calendar_today_outlined),
+                  decoration: _filterDecoration(
+                    colors,
+                    label: 'From',
+                    hint: 'YYYY-MM-DD',
+                    suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _toController,
                   readOnly: true,
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
                   onTap: () => _pickDate(controller: _toController),
-                  decoration: const InputDecoration(
-                    labelText: 'To',
-                    hintText: 'YYYY-MM-DD',
-                    suffixIcon: Icon(Icons.calendar_today_outlined),
+                  decoration: _filterDecoration(
+                    colors,
+                    label: 'To',
+                    hint: 'YYYY-MM-DD',
+                    suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
                   ),
                 ),
               ],
@@ -685,20 +769,17 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + media.padding.bottom),
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [AppTheme.navy, AppTheme.lightNavy]),
-                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-              ),
-              child: FilledButton(
-                onPressed: _apply,
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  minimumSize: const Size(double.infinity, 50),
+            child: FilledButton(
+              onPressed: _apply,
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.primary,
+                foregroundColor: colors.textOnPrimary,
+                minimumSize: const Size(double.infinity, 50),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                 ),
-                child: const Text('Apply Filters'),
               ),
+              child: const Text('Apply Filters'),
             ),
           ),
         ],
@@ -723,6 +804,7 @@ class _LeaveReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final leaveLabel = item.leaveTypeCode.isEmpty
         ? item.leaveTypeName
         : '${item.leaveTypeName} (${item.leaveTypeCode})';
@@ -735,9 +817,9 @@ class _LeaveReportCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -750,13 +832,13 @@ class _LeaveReportCard extends StatelessWidget {
               children: [
                 Container(
                   width: 8,
-                  decoration: const BoxDecoration(color: Color(0xFFD8E9FF)),
+                  decoration: BoxDecoration(color: colors.chipBackground),
                 ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Column(
@@ -766,15 +848,15 @@ class _LeaveReportCard extends StatelessWidget {
                                 item.employeeName,
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w700,
-                                  color: _reportPrimary,
+                                  color: colors.textPrimary,
                                   fontSize: 16,
                                 ),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 leaveLabel,
-                                style: const TextStyle(
-                                  color: _reportPrimary,
+                                style: TextStyle(
+                                  color: colors.textPrimary,
                                   fontWeight: FontWeight.w500,
                                   fontSize: 14,
                                 ),
@@ -782,8 +864,8 @@ class _LeaveReportCard extends StatelessWidget {
                               const SizedBox(height: 6),
                               Text(
                                 dateRange,
-                                style: const TextStyle(
-                                  color: _reportSecondaryText,
+                                style: TextStyle(
+                                  color: colors.textSecondary,
                                   fontWeight: FontWeight.w400,
                                   fontSize: 12,
                                 ),
@@ -793,7 +875,7 @@ class _LeaveReportCard extends StatelessWidget {
                                 Text(
                                   item.departmentName,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: _reportMuted,
+                                    color: colors.textSecondary,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -823,32 +905,38 @@ class _LeaveStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color fg = _reportPrimary;
-    Color bg = const Color(0xFFDCE7FF);
+    final colors = AppColors.of(context);
+    Color fg = colors.primary;
+    Color bg = colors.chipBackground;
     final lower = status.toLowerCase();
 
     if (lower == 'approved') {
-      fg = const Color(0xFF40705F);
-      bg = const Color(0xFFD9FCF0);
+      fg = colors.statusApprovedForeground;
+      bg = colors.statusApprovedBackground;
     } else if (lower == 'rejected') {
-      fg = const Color(0xFF8B1D18);
-      bg = const Color(0xFFFCE3E1);
+      fg = colors.error;
+      bg = colors.errorSurface;
     } else if (lower.contains('pending')) {
-      fg = _reportPrimary;
-      bg = const Color(0xFFE4F1FE);
+      fg = colors.statusPendingForeground;
+      bg = colors.statusPendingBackground;
     }
 
-    return Container(
+    return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 120),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      height: 30,
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(56)),
-      child: Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(56)),
         child: Text(
           status,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: fg, fontWeight: FontWeight.w500, fontSize: 12),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: fg,
+            fontWeight: FontWeight.w500,
+            fontSize: 11,
+            height: 1.2,
+          ),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/tasks_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -115,14 +116,36 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
       _selectedRequestedTo = null;
     }
 
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(color: colors.textPrimary, fontSize: 14);
+
+    InputDecoration fieldDec({required String label, String? hint, String? error}) {
+      return InputDecoration(
+        labelText: label,
+        hintText: hint,
+        errorText: error,
+        filled: true,
+        fillColor: colors.inputFill,
+        labelStyle: TextStyle(color: colors.textSecondary),
+        hintStyle: TextStyle(color: colors.textHint),
+      );
+    }
+
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Create Supporting Task'),
-        leading: const AppBackButton(),
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.black,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          'Create Supporting Task',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: colors.appBarForeground,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        leading: AppBackButton(color: colors.primary),
+        centerTitle: false,
       ),
       body: SafeArea(
         child: ListView(
@@ -132,15 +155,9 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
+                border: Border.all(color: colors.border, width: 0.5),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,15 +166,13 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
                     'Support Request',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: Colors.black,
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Create a supporting task request for this task.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF6A778B),
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary),
                   ),
                   const SizedBox(height: 14),
                   _ReadOnlyInfo(
@@ -178,11 +193,13 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
                   Obx(
                     () => DropdownButtonFormField<String>(
                       value: _selectedRequestedTo,
+                      dropdownColor: colors.surface,
+                      style: fieldStyle,
                       items: users
                           .map(
                             (user) => DropdownMenuItem<String>(
                               value: user.id.toString(),
-                              child: Text('${user.name} • ${user.role}'),
+                              child: Text('${user.name} • ${user.role}', style: fieldStyle),
                             ),
                           )
                           .toList(),
@@ -190,11 +207,9 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
                         setState(() => _selectedRequestedTo = value);
                         requestedToError.value = '';
                       },
-                      decoration: InputDecoration(
-                        labelText: 'Requested To',
-                        errorText: requestedToError.value.isEmpty
-                            ? null
-                            : requestedToError.value,
+                      decoration: fieldDec(
+                        label: 'Requested To',
+                        error: requestedToError.value.isEmpty ? null : requestedToError.value,
                       ),
                     ),
                   ),
@@ -204,34 +219,30 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
                       controller: _timelineNoteController,
                       maxLines: 4,
                       onChanged: (_) => timelineNoteError.value = '',
-                      decoration: InputDecoration(
-                        labelText: 'Timeline Note',
-                        hintText: 'Need support by tomorrow noon',
-                        errorText: timelineNoteError.value.isEmpty
-                            ? null
-                            : timelineNoteError.value,
+                      style: fieldStyle,
+                      cursorColor: colors.primary,
+                      decoration: fieldDec(
+                        label: 'Timeline Note',
+                        hint: 'Need support by tomorrow noon',
+                        error: timelineNoteError.value.isEmpty ? null : timelineNoteError.value,
                       ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.navy, AppTheme.lightNavy],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
                     child: FilledButton(
-                      onPressed: _appController.createSupportingTaskLoading
-                          ? null
-                          : _submit,
+                      onPressed: _appController.createSupportingTaskLoading ? null : _submit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        minimumSize: const Size(double.infinity, 50),
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.textOnPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                        ),
                       ),
                       child: _appController.createSupportingTaskLoading
-                          ? const AppButtonLoader(size: 22)
+                          ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                           : const Text('Create Supporting Task'),
                     ),
                   ),
@@ -257,12 +268,14 @@ class _ReadOnlyInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7FAFF),
+        color: colors.chipBackground,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +283,7 @@ class _ReadOnlyInfo extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: const Color(0xFF6A778B),
+              color: colors.textSecondary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -278,7 +291,7 @@ class _ReadOnlyInfo extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFF1E293B),
+              color: colors.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),

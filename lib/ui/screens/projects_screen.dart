@@ -4,6 +4,7 @@ import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/projects_response.dart';
 import 'package:leavego_app/ui/screens/create_project_screen.dart';
 import 'package:leavego_app/ui/screens/project_tasks_screen.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/ui/widgets/app_scroll_collapse_fab.dart';
@@ -17,8 +18,6 @@ class ProjectsScreen extends StatefulWidget {
 }
 
 class _ProjectsScreenState extends State<ProjectsScreen> {
-  static const Color _primary = Color(0xFF173559);
-
   late final AppController _appController;
   late final ScrollCollapseFabController _fabScrollController;
 
@@ -97,18 +96,18 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     final created = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => const CreateProjectScreen()));
-    if (created == true) {
-      await _appController.loadProjects(refresh: true);
-    }
+    if (created != true || !mounted) return;
+    await _appController.loadProjects(refresh: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final projects = _appController.projects;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       floatingActionButton: _canCreateProject
           ? ListenableBuilder(
               listenable: _fabScrollController,
@@ -117,6 +116,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 collapsed: _fabScrollController.collapsed,
                 onPressed: _openCreateProject,
                 icon: Icons.add,
+                backgroundColor: colors.fabBackground,
               ),
             )
           : null,
@@ -125,61 +125,66 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         child: AppFabScrollListener(
           controller: _fabScrollController,
           child: RefreshIndicator(
-          onRefresh: _onRefresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            children: [
-              Text(
-                'Our Projects',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xff000000),
-                  fontSize: 18,
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (_appController.projectsLoading && projects.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
-              else if (_appController.projectsError != null && projects.isEmpty)
-                _MessageCard(message: _appController.projectsError!, isError: true)
-              else if (projects.isEmpty)
-                const _MessageCard(message: 'No projects found. Pull down to refresh.')
-              else
-                ...projects.map(
-                  (project) => _ProjectCard(
-                    project: project,
-                    dateRange: _formatDateRange(project.startDate, project.dueDate),
-                    statusLabel: _toLabel(project.status),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => ProjectTasksScreen(project: project)),
-                      );
-                    },
+            onRefresh: _onRefresh,
+            color: colors.primary,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              children: [
+                Text(
+                  'Our Projects',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: colors.textPrimary,
+                    fontSize: 18,
                   ),
                 ),
-              if (_appController.projectsError != null && projects.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _MessageCard(message: _appController.projectsError!, isError: true),
-              ],
-              if (_appController.projectsHasMore) ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: _appController.projectsLoadingMore
-                      ? null
-                      : _appController.loadMoreProjects,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                const SizedBox(height: 16),
+                if (_appController.projectsLoading && projects.isEmpty)
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
+                else if (_appController.projectsError != null && projects.isEmpty)
+                  _MessageCard(message: _appController.projectsError!, isError: true)
+                else if (projects.isEmpty)
+                  const _MessageCard(message: 'No projects found. Pull down to refresh.')
+                else
+                  ...projects.map(
+                    (project) => _ProjectCard(
+                      project: project,
+                      dateRange: _formatDateRange(project.startDate, project.dueDate),
+                      statusLabel: _toLabel(project.status),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => ProjectTasksScreen(project: project)),
+                        );
+                      },
+                    ),
                   ),
-                  child: _appController.projectsLoadingMore
-                      ? const AppButtonLoader(color: AppTheme.navy, size: 20)
-                      : const Text('Load more'),
-                ),
+                if (_appController.projectsError != null && projects.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _MessageCard(message: _appController.projectsError!, isError: true),
+                ],
+                if (_appController.projectsHasMore) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _appController.projectsLoadingMore
+                        ? null
+                        : _appController.loadMoreProjects,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.primary),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                      ),
+                    ),
+                    child: _appController.projectsLoadingMore
+                        ? AppButtonLoader(color: colors.primary, size: 20)
+                        : const Text('Load more'),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -198,9 +203,6 @@ class _ProjectCard extends StatelessWidget {
   final String dateRange;
   final String statusLabel;
   final VoidCallback onTap;
-
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
 
   static const List<Color> _avatarColors = <Color>[
     Color(0xFFE57373),
@@ -223,28 +225,32 @@ class _ProjectCard extends StatelessWidget {
     return name[0].toUpperCase();
   }
 
-  ({Color background, Color foreground}) _statusColors() {
+  ({Color background, Color foreground}) _statusColors(AppColors colors) {
     final status = project.status.trim().toLowerCase();
     if (status == 'completed' || status == 'complete') {
-      return (background: const Color(0xFFDFF5E2), foreground: const Color(0xFF1B5E20));
+      return (
+        background: colors.statusApprovedBackground,
+        foreground: colors.statusApprovedForeground,
+      );
     }
     if (status == 'active') {
-      return (background: const Color(0xFFE5F1FE), foreground: _primary);
+      return (background: colors.chipBackground, foreground: colors.primary);
     }
-    return (background: const Color(0xFFEEF2F6), foreground: _muted);
+    return (background: colors.surfaceVariant, foreground: colors.textSecondary);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusStyle = _statusColors();
+    final colors = AppColors.of(context);
+    final statusStyle = _statusColors(colors);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -291,7 +297,7 @@ class _ProjectCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w500,
-                                    color: _primary,
+                                    color: colors.textPrimary,
                                     fontSize: 16,
                                   ),
                                 ),
@@ -323,7 +329,7 @@ class _ProjectCard extends StatelessWidget {
                 Text(
                   dateRange,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: _muted,
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
                   ),
@@ -346,17 +352,18 @@ class _MessageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isError ? theme.colorScheme.errorContainer.withValues(alpha: 0.45) : Colors.white,
+        color: isError ? theme.colorScheme.errorContainer.withValues(alpha: 0.45) : colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Text(
         message,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: isError ? theme.colorScheme.error : const Color(0xFF5F6D84),
+          color: isError ? theme.colorScheme.error : colors.textSecondary,
         ),
       ),
     );

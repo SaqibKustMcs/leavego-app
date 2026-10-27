@@ -1,13 +1,14 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/leave_type_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/ui/widgets/attachment_row.dart';
 import 'package:leavego_app/utils/app_roles.dart';
+import 'package:leavego_app/utils/attachment_picker.dart';
 
 class ApplyLeaveScreen extends StatefulWidget {
   const ApplyLeaveScreen({super.key});
@@ -176,12 +177,35 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     _validateDateRange();
   }
 
-  Future<void> _pickAttachment({required FileType type}) async {
-    final result = await FilePicker.platform.pickFiles(type: type, allowMultiple: false);
-    if (result == null || result.files.isEmpty) return;
-    setState(() => _attachmentPath = result.files.single.path);
+  void _onAttachmentPicked(PickedAttachmentFile file) {
+    setState(() => _attachmentPath = file.path);
     if (attachmentError.value.isNotEmpty) {
       attachmentError.value = '';
+    }
+  }
+
+  Future<void> _pickDocumentAttachment() async {
+    final file = await AttachmentPicker.pickDocument();
+    if (file == null || !mounted) return;
+    _onAttachmentPicked(file);
+  }
+
+  Future<void> _pickGalleryAttachment() async {
+    final file = await AttachmentPicker.pickGalleryImage();
+    if (file == null || !mounted) return;
+    _onAttachmentPicked(file);
+  }
+
+  Future<void> _pickCameraAttachment() async {
+    try {
+      final file = await AttachmentPicker.pickFromCamera();
+      if (file == null || !mounted) return;
+      _onAttachmentPicked(file);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open camera. Check camera permission in Settings.')),
+      );
     }
   }
 
@@ -191,10 +215,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     return path.split(RegExp(r'[\\/]')).last;
   }
 
-  Widget _calendarSuffix({required VoidCallback onPressed}) {
+  Widget _calendarSuffix({required VoidCallback onPressed, required AppColors colors}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final image = Image.asset(_calendarIcon, width: 22, height: 22, fit: BoxFit.contain);
     return IconButton(
       onPressed: onPressed,
-      icon: Image.asset(_calendarIcon, width: 22, height: 22, fit: BoxFit.contain),
+      icon: isDark
+          ? ColorFiltered(
+              colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+              child: image,
+            )
+          : image,
     );
   }
 
@@ -276,8 +307,10 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(color: colors.textPrimary, fontSize: 16);
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: ListView(
           physics: const ClampingScrollPhysics(),
@@ -285,7 +318,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
           children: [
             Row(
               children: [
-                const AppBackButton(),
+                AppBackButton(color: colors.primary),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Column(
@@ -294,7 +327,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                       Text(
                         'Apply Leave',
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: Color(0xff000000),
+                          color: colors.appBarForeground,
                           fontWeight: FontWeight.w500,
                           fontSize: 18,
                         ),
@@ -317,13 +350,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                     icon: Icon(
                       Icons.keyboard_arrow_down_outlined,
                       size: 25,
-                      color: Color(0xff173559),
+                      color: colors.primary,
                     ),
+                    dropdownColor: colors.surface,
+                    style: fieldStyle,
                     initialValue: _selectedLeaveTypeId,
                     items: _appController.leaveTypes
                         .map(
-                          (type) =>
-                              DropdownMenuItem<String>(value: type.id, child: Text(type.name)),
+                          (type) => DropdownMenuItem<String>(
+                            value: type.id,
+                            child: Text(type.name, style: TextStyle(color: colors.textPrimary)),
+                          ),
                         )
                         .toList(),
                     onChanged: (value) {
@@ -333,11 +370,6 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                     },
                     decoration: InputDecoration(
                       labelText: 'Leave Type',
-                      labelStyle: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xff4C4C4C),
-                      ),
                       hintText: 'Select leave type',
                       errorText: leaveTypeError.value.isEmpty ? null : leaveTypeError.value,
                     ),
@@ -355,6 +387,8 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                   () => TextField(
                     controller: _startDateController,
                     readOnly: true,
+                    style: fieldStyle,
+                    cursorColor: colors.primary,
                     onTap: () {
                       startDateError.value = '';
                       _pickDate(isStartDate: true);
@@ -362,12 +396,8 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                     decoration: InputDecoration(
                       labelText: 'Start Date',
                       hintText: 'DD Mon YYYY',
-                      labelStyle: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xff4C4C4C),
-                      ),
                       suffixIcon: _calendarSuffix(
+                        colors: colors,
                         onPressed: () {
                           startDateError.value = '';
                           _pickDate(isStartDate: true);
@@ -382,19 +412,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                   () => TextField(
                     controller: _endDateController,
                     readOnly: true,
+                    style: fieldStyle,
+                    cursorColor: colors.primary,
                     onTap: () {
                       endDateError.value = '';
                       _pickDate(isStartDate: false);
                     },
                     decoration: InputDecoration(
                       labelText: 'End Date',
-                      labelStyle: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xff4C4C4C),
-                      ),
                       hintText: 'DD Mon YYYY',
                       suffixIcon: _calendarSuffix(
+                        colors: colors,
                         onPressed: () {
                           endDateError.value = '';
                           _pickDate(isStartDate: false);
@@ -409,6 +437,8 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                   () => TextField(
                     controller: _reasonController,
                     maxLines: 4,
+                    style: fieldStyle,
+                    cursorColor: colors.primary,
                     onChanged: (_) {
                       if (reasonError.value.isNotEmpty) {
                         reasonError.value = '';
@@ -416,21 +446,9 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                     },
                     decoration: InputDecoration(
                       labelText: 'Reason',
-                      labelStyle: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xff4C4C4C),
-                      ),
                       hintText: 'Briefly describe the reason for leave.',
-
                       errorText: reasonError.value.isEmpty ? null : reasonError.value,
-                      // alignLabelWithHint: false,
                       floatingLabelBehavior: FloatingLabelBehavior.always,
-                      hintStyle: TextStyle(
-                        color: Color(0xff999999),
-                        fontWeight: FontWeight.w400,
-                        fontSize: 14,
-                      ),
                     ),
                   ),
                 ),
@@ -444,16 +462,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                       children: [
                         AttachmentRow(
                           attachmentName: _attachmentDisplayName,
-                          onDocument: () => _pickAttachment(type: FileType.any),
-                          onGallery: () => _pickAttachment(type: FileType.image),
-                          onCamera: () => _pickAttachment(type: FileType.image),
+                          onDocument: _pickDocumentAttachment,
+                          onGallery: _pickGalleryAttachment,
+                          onCamera: _pickCameraAttachment,
+                          borderColor: colors.inputBorder,
                         ),
                         if (isRequired) ...[
                           const SizedBox(height: 4),
                           Text(
                             'Required for ${selectedType?.name ?? 'this leave type'}',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF6A778B),
+                              color: colors.textSecondary,
                             ),
                           ),
                         ],
@@ -471,25 +490,23 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                     );
                   }),
                 const SizedBox(height: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xff173559), Color(0xff173559)]),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: FilledButton(
-                    onPressed: _appController.applyLeaveLoading ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.transparent,
-                      shadowColor: Colors.transparent,
-                      minimumSize: const Size(double.infinity, 50),
+                FilledButton(
+                  onPressed: _appController.applyLeaveLoading ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.textOnPrimary,
+                    disabledBackgroundColor: colors.primary.withValues(alpha: 0.6),
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                     ),
-                    child: _appController.applyLeaveLoading
-                        ? const AppButtonLoader(size: 22)
-                        : const Text(
-                            'Submit Request',
-                            style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
-                          ),
                   ),
+                  child: _appController.applyLeaveLoading
+                      ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
+                      : const Text(
+                          'Submit Request',
+                          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
+                        ),
                 ),
               ],
             ),

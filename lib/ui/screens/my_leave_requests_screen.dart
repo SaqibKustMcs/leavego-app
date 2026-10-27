@@ -6,7 +6,7 @@ import 'package:leavego_app/models/my_leaves_response.dart';
 import 'package:leavego_app/ui/models/leave_request.dart';
 import 'package:leavego_app/ui/screens/apply_leave_screen.dart';
 import 'package:leavego_app/ui/screens/leave_detail_screen.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/utils/app_roles.dart';
@@ -21,7 +21,6 @@ class MyLeaveRequestsScreen extends StatefulWidget {
 }
 
 class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
-  static const Color _primary = Color(0xFF173559);
   static const String _calendarIcon = 'assets/images/calendar-range.png';
   static const String _balanceIcon = 'assets/images/calendar-week.webp';
   static const String _recentIcon = 'assets/images/dates.webp';
@@ -254,11 +253,15 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
         ? 'No pending approvals found.'
         : 'No leave requests found.';
 
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _onRefresh,
+          color: colors.primary,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
@@ -266,7 +269,7 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
               Row(
                 children: [
                   if (Navigator.of(context).canPop())
-                    const AppBackButton(color: _primary)
+                    AppBackButton(color: colors.primary)
                   else
                     const SizedBox(width: 0),
                   Expanded(
@@ -278,7 +281,7 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w500,
                             fontSize: 18,
-                            color: Colors.black,
+                            color: colors.appBarForeground,
                           ),
                         ),
                       ],
@@ -298,25 +301,39 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE4F1FE),
+                        color: colors.chipBackgroundAlt,
                         borderRadius: BorderRadius.circular(4),
-                        // border: Border.all(color: const Color(0xFFB8D4F0), width: 0.5),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Image.asset(_calendarIcon, width: 20, height: 20, fit: BoxFit.contain),
+                          isDark
+                              ? ColorFiltered(
+                                  colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                                  child: Image.asset(
+                                    _calendarIcon,
+                                    width: 20,
+                                    height: 20,
+                                    fit: BoxFit.contain,
+                                  ),
+                                )
+                              : Image.asset(
+                                  _calendarIcon,
+                                  width: 20,
+                                  height: 20,
+                                  fit: BoxFit.contain,
+                                ),
                           const SizedBox(width: 8),
                           Text(
                             '$_selectedYear',
-                            style: const TextStyle(
-                              color: _primary,
+                            style: TextStyle(
+                              color: colors.textPrimary,
                               fontWeight: FontWeight.w400,
                               fontSize: 15,
                             ),
                           ),
                           const SizedBox(width: 16),
-                          const Icon(Icons.keyboard_arrow_down_rounded, color: _primary, size: 22),
+                          Icon(Icons.keyboard_arrow_down_rounded, color: colors.primary, size: 22),
                         ],
                       ),
                     ),
@@ -388,12 +405,12 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
                     ).push(MaterialPageRoute(builder: (_) => const ApplyLeaveScreen()));
                   },
                   style: FilledButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.textOnPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     elevation: 0,
                   ),
-                  icon: const Icon(Icons.add, size: 22),
+                  icon: Icon(Icons.add, size: 22, color: colors.textOnPrimary),
                   label: const Text(
                     'Apply Leave',
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
@@ -424,29 +441,39 @@ class _LeaveBalanceCard extends StatelessWidget {
   final List<Color> dotColors;
   final String icon;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
     if (balances.isEmpty) return const SizedBox.shrink();
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final balanceIcon = Image.asset(icon, width: 22, height: 22, fit: BoxFit.contain);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
       decoration: BoxDecoration(
-        color: Color(0xffffffff),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Image.asset(icon, width: 22, height: 22, fit: BoxFit.contain),
+              isDark
+                  ? ColorFiltered(
+                      colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                      child: balanceIcon,
+                    )
+                  : balanceIcon,
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Leave balance',
-                style: TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 16),
+                style: TextStyle(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
               ),
             ],
           ),
@@ -482,10 +509,9 @@ class _BalanceColumn extends StatelessWidget {
   final Color dotColor;
   final DashboardLeaveBalanceItem item;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final remaining = item.remaining;
     final total = item.assigned;
     final showTotal = total > 0;
@@ -506,7 +532,11 @@ class _BalanceColumn extends StatelessWidget {
                 item.leaveTypeName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 12),
+                style: TextStyle(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
               ),
             ),
           ],
@@ -546,6 +576,7 @@ class _BalanceMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -553,8 +584,8 @@ class _BalanceMetric extends StatelessWidget {
           width: 20,
           child: Text(
             _displayValue,
-            style: const TextStyle(
-              color: Color(0xFF173559),
+            style: TextStyle(
+              color: colors.textPrimary,
               fontWeight: FontWeight.w500,
               fontSize: 12,
               height: 1.1,
@@ -564,8 +595,8 @@ class _BalanceMetric extends StatelessWidget {
         const SizedBox(width: 2),
         Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFF999999),
+          style: TextStyle(
+            color: colors.textSecondary,
             fontWeight: FontWeight.w500,
             fontSize: 10,
           ),
@@ -592,12 +623,18 @@ class _RecentApprovedCard extends StatelessWidget {
   final String iconAsset;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headerIcon = Image.asset(
+      'assets/images/calendar-import.webp',
+      width: 22,
+      height: 22,
+      fit: BoxFit.contain,
+    );
     return Material(
-      color: Colors.white,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -606,25 +643,25 @@ class _RecentApprovedCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+            border: Border.all(color: colors.border, width: 0.5),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Image.asset(
-                    "assets/images/calendar-import.webp",
-                    width: 22,
-                    height: 22,
-                    fit: BoxFit.contain,
-                  ),
+                  isDark
+                      ? ColorFiltered(
+                          colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                          child: headerIcon,
+                        )
+                      : headerIcon,
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       leaveTypeName,
-                      style: const TextStyle(
-                        color: _primary,
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w500,
                         fontSize: 16,
                       ),
@@ -640,7 +677,7 @@ class _RecentApprovedCard extends StatelessWidget {
                     Container(
                       width: 3,
                       decoration: BoxDecoration(
-                        color: _primary,
+                        color: colors.primary,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -651,8 +688,8 @@ class _RecentApprovedCard extends StatelessWidget {
                         children: [
                           Text(
                             dateRange,
-                            style: const TextStyle(
-                              color: _primary,
+                            style: TextStyle(
+                              color: colors.textPrimary,
                               fontWeight: FontWeight.w500,
                               fontSize: 14,
                             ),
@@ -660,8 +697,8 @@ class _RecentApprovedCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             daysLabel,
-                            style: const TextStyle(
-                              color: Color(0xFF999999),
+                            style: TextStyle(
+                              color: colors.textSecondary,
                               fontWeight: FontWeight.w500,
                               fontSize: 12,
                             ),
@@ -669,7 +706,7 @@ class _RecentApprovedCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Container(height: 30, child: _StatusBadge(status: status)),
+                    SizedBox(height: 30, child: _StatusBadge(status: status)),
                   ],
                 ),
               ),
@@ -692,8 +729,6 @@ class _LeaveListModeDropdown extends StatelessWidget {
   final List<_LeaveListMode> options;
   final ValueChanged<_LeaveListMode?> onChanged;
 
-  static const Color _primary = Color(0xFF173559);
-
   String _label(_LeaveListMode mode) {
     switch (mode) {
       case _LeaveListMode.pending:
@@ -705,23 +740,28 @@ class _LeaveListModeDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final multipleOptions = options.length > 1;
 
     return Container(
       height: 48,
       width: 150,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(color: _primary, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: colors.primary, borderRadius: BorderRadius.circular(8)),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<_LeaveListMode>(
           value: value,
           isExpanded: true,
-          dropdownColor: Colors.white,
+          dropdownColor: colors.surface,
           icon: multipleOptions
-              ? const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white)
+              ? Icon(Icons.keyboard_arrow_down_rounded, color: colors.textOnPrimary)
               : const SizedBox.shrink(),
           iconSize: multipleOptions ? 24 : 0,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w400, fontSize: 12),
+          style: TextStyle(
+            color: colors.textOnPrimary,
+            fontWeight: FontWeight.w400,
+            fontSize: 12,
+          ),
           selectedItemBuilder: (context) {
             return options
                 .map(
@@ -729,8 +769,8 @@ class _LeaveListModeDropdown extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       _label(value),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: colors.textOnPrimary,
                         fontWeight: FontWeight.w400,
                         fontSize: 15,
                       ),
@@ -745,7 +785,7 @@ class _LeaveListModeDropdown extends StatelessWidget {
                   value: mode,
                   child: Text(
                     _label(mode),
-                    style: const TextStyle(color: _primary, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600),
                   ),
                 ),
               )
@@ -770,20 +810,17 @@ class _LeaveRequestCard extends StatelessWidget {
   final String status;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return ClipRRect(
       clipBehavior: Clip.antiAlias,
       borderRadius: BorderRadius.circular(12),
-
       child: Container(
-        // margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          color: Color(0xffFFFFFF),
+          color: colors.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+          border: Border.all(color: colors.border, width: 0.5),
         ),
         child: Material(
           color: Colors.transparent,
@@ -796,11 +833,7 @@ class _LeaveRequestCard extends StatelessWidget {
                 children: [
                   Container(
                     width: 8,
-                    // margin: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD8E9FF),
-                      // borderRadius: BorderRadius.circular(999),
-                    ),
+                    decoration: BoxDecoration(color: colors.chipBackground),
                   ),
                   Expanded(
                     child: Padding(
@@ -814,8 +847,8 @@ class _LeaveRequestCard extends StatelessWidget {
                               children: [
                                 Text(
                                   leaveTypeName,
-                                  style: const TextStyle(
-                                    color: _primary,
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
                                     fontWeight: FontWeight.w500,
                                     fontSize: 14,
                                   ),
@@ -823,8 +856,8 @@ class _LeaveRequestCard extends StatelessWidget {
                                 const SizedBox(height: 6),
                                 Text(
                                   dateRange,
-                                  style: const TextStyle(
-                                    color: Color(0xFF4C4C4C),
+                                  style: TextStyle(
+                                    color: colors.textSecondary,
                                     fontWeight: FontWeight.w400,
                                     fontSize: 12,
                                   ),
@@ -832,7 +865,7 @@ class _LeaveRequestCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Container(height: 30, child: _StatusBadge(status: status)),
+                          SizedBox(height: 30, child: _StatusBadge(status: status)),
                         ],
                       ),
                     ),
@@ -855,20 +888,21 @@ class _MessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isError
             ? Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.45)
-            : Colors.white,
+            : colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Text(
         message,
         style: TextStyle(
-          color: isError ? Theme.of(context).colorScheme.error : const Color(0xFF6A778B),
+          color: isError ? Theme.of(context).colorScheme.error : colors.textSecondary,
         ),
       ),
     );
@@ -882,19 +916,20 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color fg = AppTheme.navy;
-    Color bg = const Color(0xFFDCE7FF);
+    final colors = AppColors.of(context);
+    Color fg = colors.primary;
+    Color bg = colors.chipBackground;
     final lower = status.toLowerCase();
 
     if (lower == 'approved') {
-      fg = const Color(0xFF40705F);
-      bg = const Color(0xFFD9FCF0);
+      fg = colors.statusApprovedForeground;
+      bg = colors.statusApprovedBackground;
     } else if (lower == 'rejected') {
-      fg = const Color(0xFF8B1D18);
-      bg = const Color(0xFFFCE3E1);
+      fg = colors.error;
+      bg = colors.errorSurface;
     } else if (lower.contains('pending')) {
-      fg = const Color(0xFF173559);
-      bg = const Color(0xFFE4F1FE);
+      fg = colors.statusPendingForeground;
+      bg = colors.statusPendingBackground;
     }
 
     return Container(

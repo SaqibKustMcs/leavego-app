@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/supporting_tasks_response.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 
@@ -85,14 +85,14 @@ class _SupportingTasksScreenState extends State<SupportingTasksScreen>
         .join(' ');
   }
 
-  Color _statusColor(String status) {
+  Color _statusColor(AppColors colors, String status) {
     switch (status.trim().toLowerCase()) {
       case 'accepted':
-        return const Color(0xFF1B8A5A);
+        return colors.statusApprovedForeground;
       case 'declined':
-        return const Color(0xFFC62828);
+        return colors.error;
       default:
-        return const Color(0xFFEF6C00);
+        return colors.warning;
     }
   }
 
@@ -147,19 +147,28 @@ class _SupportingTasksScreenState extends State<SupportingTasksScreen>
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Supporting Tasks'),
-        leading: const AppBackButton(),
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.black,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          'Supporting Tasks',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: colors.appBarForeground,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        leading: AppBackButton(color: colors.primary),
+        centerTitle: false,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: AppTheme.navy,
-          unselectedLabelColor: const Color(0xFF6A778B),
-          indicatorColor: AppTheme.navy,
+          labelColor: colors.primary,
+          unselectedLabelColor: colors.textSecondary,
+          indicatorColor: colors.primary,
           tabs: const [
             Tab(text: 'Outgoing'),
             Tab(text: 'Incoming'),
@@ -169,6 +178,7 @@ class _SupportingTasksScreenState extends State<SupportingTasksScreen>
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _onRefresh,
+          color: colors.primary,
           child: TabBarView(
             controller: _tabController,
             children: [
@@ -179,7 +189,7 @@ class _SupportingTasksScreenState extends State<SupportingTasksScreen>
                 emptyMessage: 'No outgoing support requests found.',
                 formatDate: _formatDate,
                 toLabel: _toLabel,
-                statusColor: _statusColor,
+                statusColor: (s) => _statusColor(colors, s),
                 isOutgoing: true,
               ),
               _SupportListTab(
@@ -189,7 +199,7 @@ class _SupportingTasksScreenState extends State<SupportingTasksScreen>
                 emptyMessage: 'No incoming support requests found.',
                 formatDate: _formatDate,
                 toLabel: _toLabel,
-                statusColor: _statusColor,
+                statusColor: (s) => _statusColor(colors, s),
                 isOutgoing: false,
                 actionInProgress:
                     _appController.acceptSupportingTaskLoading ||
@@ -283,19 +293,14 @@ class _SupportListTab extends StatelessWidget {
         final personName = isOutgoing ? item.receiver?.name ?? '-' : item.requester?.name ?? '-';
         final personLabel = isOutgoing ? 'Requested To' : 'Requested By';
 
+        final colors = AppColors.of(context);
         return Container(
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: colors.surface,
             borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
-              ),
-            ],
+            border: Border.all(color: colors.border, width: 0.5),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,7 +313,7 @@ class _SupportListTab extends StatelessWidget {
                       item.task?.title ?? 'Supporting Task',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navy,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
@@ -341,6 +346,7 @@ class _SupportListTab extends StatelessWidget {
                         onPressed: actionInProgress || onAccept == null
                             ? null
                             : () => onAccept!(item),
+                        style: OutlinedButton.styleFrom(foregroundColor: colors.primary),
                         icon: const Icon(Icons.check_circle_outline_rounded),
                         label: const Text('Accept'),
                       ),
@@ -353,7 +359,7 @@ class _SupportListTab extends StatelessWidget {
                             : () => onDecline!(item),
                         icon: const Icon(Icons.cancel_outlined),
                         label: const Text('Decline'),
-                        style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFC62828)),
+                        style: OutlinedButton.styleFrom(foregroundColor: colors.error),
                       ),
                     ),
                   ],
@@ -376,6 +382,7 @@ class _InfoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -384,7 +391,7 @@ class _InfoRow extends StatelessWidget {
           child: Text(
             '$label:',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: const Color(0xFF6A778B),
+              color: colors.textSecondary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -394,7 +401,7 @@ class _InfoRow extends StatelessWidget {
           child: Text(
             value,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: const Color(0xFF1E293B),
+              color: colors.textPrimary,
               fontWeight: FontWeight.w600,
               height: 1.4,
             ),
@@ -436,14 +443,19 @@ class _MessageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textColor = isError ? theme.colorScheme.error : const Color(0xFF5F6D84);
+    final colors = AppColors.of(context);
+    final textColor = isError ? theme.colorScheme.error : colors.textSecondary;
     final background = isError
         ? theme.colorScheme.errorContainer.withValues(alpha: 0.5)
-        : Colors.white;
+        : colors.surface;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border, width: 0.5),
+      ),
       child: Text(
         message,
         style: theme.textTheme.bodySmall?.copyWith(

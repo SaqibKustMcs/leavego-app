@@ -4,7 +4,7 @@ import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/notifications_response.dart';
 import 'package:leavego_app/services/notification_navigation_service.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 
 enum _NotificationFilter { all, mentions }
@@ -17,9 +17,6 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
-
   late final AppController _appController;
   late final RefreshController _refreshController;
   _NotificationFilter _filter = _NotificationFilter.all;
@@ -190,11 +187,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final notifications = _filtered(_appController.notifications);
     final grouped = _groupBySection(notifications);
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: SmartRefresher(
           controller: _refreshController,
@@ -202,12 +200,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
           enablePullUp: _appController.notificationsHasMore,
           onRefresh: _onPullRefresh,
           onLoading: _onPullLoadMore,
-          // header: WaterDropMaterialHeader(backgroundColor: AppTheme.navy, color: Colors.white),
+          header: WaterDropMaterialHeader(
+            backgroundColor: colors.primary,
+            color: colors.textOnPrimary,
+          ),
           footer: ClassicFooter(
             loadingText: 'Loading…',
             noDataText: 'No more notifications',
             idleText: 'Pull up to load more',
-            textStyle: const TextStyle(color: _muted, fontSize: 13),
+            textStyle: TextStyle(color: colors.textSecondary, fontSize: 13),
           ),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
@@ -221,7 +222,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       'Notifications',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: _primary,
+                        color: colors.textPrimary,
                         fontSize: 22,
                       ),
                     ),
@@ -229,12 +230,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   if (_appController.unreadCount != 0)
                     TextButton(
                       onPressed: _appController.notificationsReadAllLoading ? null : _readAll,
+                      style: TextButton.styleFrom(foregroundColor: colors.primary),
                       child: _appController.notificationsReadAllLoading
-                          ? const AppButtonLoader(size: 18, color: _primary)
-                          : const Text(
-                              'Read all',
-                              style: TextStyle(color: _primary, fontWeight: FontWeight.w600),
-                            ),
+                          ? AppButtonLoader(size: 18, color: colors.primary)
+                          : const Text('Read all', style: TextStyle(fontWeight: FontWeight.w600)),
                     ),
                 ],
               ),
@@ -266,7 +265,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     _filter == _NotificationFilter.mentions
                         ? 'No mention notifications.'
                         : 'No notifications found.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
                   ),
                 )
               else
@@ -278,17 +277,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         section,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: _primary,
+                          color: colors.textPrimary,
                           fontSize: 16,
                         ),
                       ),
                     ),
                     Container(
-                      padding: EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Color(0xffFFFFFF),
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(width: 0.5, color: Color(0xffEEEEEE)),
+                        border: Border.all(width: 0.5, color: colors.border),
                       ),
                       child: Column(
                         children: [
@@ -329,7 +328,6 @@ class _NotificationFilterTabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        // color: const Color(0xFFE5F1FE),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -339,7 +337,7 @@ class _NotificationFilterTabs extends StatelessWidget {
             selected: selected == _NotificationFilter.all,
             onTap: () => onSelected(_NotificationFilter.all),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           _NotificationFilterTab(
             label: 'Mentions',
             selected: selected == _NotificationFilter.mentions,
@@ -358,29 +356,26 @@ class _NotificationFilterTab extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      child: Material(
-        color: selected ? _primary : Color(0xffEDF6FE),
+    final colors = AppColors.of(context);
+    return Material(
+      color: selected ? colors.primary : colors.progressTrack,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            height: 40,
-            width: 118,
-            child: Center(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: selected ? Colors.white : _primary,
-                ),
+        child: SizedBox(
+          height: 40,
+          width: 118,
+          child: Center(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: selected ? colors.textOnPrimary : colors.primary,
               ),
             ),
           ),
@@ -403,14 +398,15 @@ class _NotificationRow extends StatelessWidget {
   final VoidCallback onTap;
   final bool showDivider;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
   static const String _circleIcon = 'assets/images/circle-slice.webp';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isUnread = !item.isRead;
+    final icon = Image.asset(_circleIcon, width: 20, height: 20, fit: BoxFit.contain);
 
     return Column(
       children: [
@@ -423,43 +419,44 @@ class _NotificationRow extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Image.asset(_circleIcon, width: 20, height: 20, fit: BoxFit.contain),
+                  child: isDark
+                      ? ColorFiltered(
+                          colorFilter: ColorFilter.mode(
+                            isUnread ? colors.primary : colors.iconMuted,
+                            BlendMode.srcIn,
+                          ),
+                          child: icon,
+                        )
+                      : icon,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: isUnread ? FontWeight.w600 : FontWeight.w600,
-                              color: _primary,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: isUnread ? FontWeight.w700 : FontWeight.w600,
+                          color: colors.textPrimary,
+                          fontSize: 14,
+                        ),
                       ),
-
                       Row(
                         children: [
                           if (item.message.isNotEmpty)
                             Expanded(
                               child: Row(
                                 children: [
-                                  const SizedBox(height: 4),
                                   Expanded(
                                     child: Text(
                                       item.message,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.bodySmall?.copyWith(
-                                        color: _muted,
+                                        color: colors.textSecondary,
                                         fontWeight: FontWeight.w400,
                                         fontSize: 14,
                                       ),
@@ -472,7 +469,7 @@ class _NotificationRow extends StatelessWidget {
                           Text(
                             timestamp,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: _muted,
+                              color: colors.textSecondary,
                               fontWeight: FontWeight.w400,
                               fontSize: 14,
                             ),
@@ -489,11 +486,7 @@ class _NotificationRow extends StatelessWidget {
         if (showDivider)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: const Color(0xFFEEF4F2).withValues(alpha: 0.9),
-            ),
+            child: Divider(height: 1, thickness: 1, color: colors.divider),
           ),
       ],
     );

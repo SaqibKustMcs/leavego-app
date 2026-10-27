@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -13,8 +14,6 @@ class CreateNewsScreen extends StatefulWidget {
 }
 
 class _CreateNewsScreenState extends State<CreateNewsScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _fieldBorder = Color(0xFFEEEEEE);
   static const double _fieldHeight = 54;
   static const double _fieldRadius = 8;
   static const double _fieldBorderWidth = 0.5;
@@ -96,16 +95,16 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
     });
   }
 
-  InputDecoration _fieldDecoration({required String hint}) {
+  InputDecoration _fieldDecoration({required AppColors colors, required String hint}) {
     final borderRadius = BorderRadius.circular(_fieldRadius);
-    final border = BorderSide(color: _fieldBorder, width: _fieldBorderWidth);
-    final focusedBorder = BorderSide(color: _primary, width: 1);
+    final border = BorderSide(color: colors.inputBorder, width: _fieldBorderWidth);
+    final focusedBorder = BorderSide(color: colors.inputBorderFocused, width: 1);
 
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF6E6E6E), fontWeight: FontWeight.w400),
+      hintStyle: TextStyle(color: colors.textHint, fontWeight: FontWeight.w400),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: colors.inputFill,
       isDense: true,
       border: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
       enabledBorder: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
@@ -124,18 +123,20 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(fontSize: 16, height: 1.2, color: colors.textPrimary);
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           'Create News',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w500,
             fontSize: 18,
           ),
@@ -146,17 +147,22 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Announcement',
-              style: TextStyle(color: _primary, fontWeight: FontWeight.w500, fontSize: 18),
+              style: TextStyle(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w500,
+                fontSize: 18,
+              ),
             ),
             const SizedBox(height: 20),
             _fieldBox(
               height: _fieldHeight,
               child: TextField(
                 controller: _titleController,
-                style: const TextStyle(fontSize: 16, height: 1.2),
-                decoration: _fieldDecoration(hint: 'Title'),
+                style: fieldStyle,
+                cursorColor: colors.primary,
+                decoration: _fieldDecoration(colors: colors, hint: 'Title'),
                 textInputAction: TextInputAction.next,
                 onChanged: (_) {
                   if (_titleError != null) setState(() => _titleError = null);
@@ -180,8 +186,9 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
                 controller: _contentController,
                 minLines: 5,
                 maxLines: 8,
-                style: const TextStyle(fontSize: 16, height: 1.35),
-                decoration: _fieldDecoration(hint: 'Description'),
+                style: fieldStyle.copyWith(height: 1.35),
+                cursorColor: colors.primary,
+                decoration: _fieldDecoration(colors: colors, hint: 'Description'),
                 textInputAction: TextInputAction.newline,
                 onChanged: (_) {
                   if (_contentError != null) setState(() => _contentError = null);
@@ -215,9 +222,9 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
             FilledButton(
               onPressed: _appController.createNewsLoading ? null : _submit,
               style: FilledButton.styleFrom(
-                backgroundColor: _primary,
-                disabledBackgroundColor: _primary.withValues(alpha: 0.6),
-                foregroundColor: Colors.white,
+                backgroundColor: colors.primary,
+                disabledBackgroundColor: colors.primary.withValues(alpha: 0.6),
+                foregroundColor: colors.textOnPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -225,7 +232,7 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
                 elevation: 0,
               ),
               child: _appController.createNewsLoading
-                  ? const AppButtonLoader(size: 22)
+                  ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                   : const Text(
                       'Publish',
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),

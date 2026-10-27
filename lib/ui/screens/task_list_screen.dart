@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/tasks_response.dart';
 import 'package:leavego_app/ui/screens/task_detail_screen.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/utils/task_datetime_format.dart';
@@ -87,48 +88,56 @@ class _TaskListScreenState extends State<TaskListScreen> {
         .join(' ');
   }
 
-  Color _priorityColor(String priority) {
+  Color _priorityColor(AppColors colors, String priority) {
     switch (priority.trim().toLowerCase()) {
       case 'critical':
-        return const Color(0xFFB71C1C);
       case 'urgent':
-        return const Color(0xFFC62828);
       case 'high':
-        return const Color(0xFFEF6C00);
+        return colors.priorityHigh;
       case 'medium':
-        return const Color(0xFF1565C0);
+        return colors.primary;
       default:
-        return const Color(0xFF2E7D32);
+        return colors.priorityNormal;
     }
   }
 
-  Color _statusColor(String status) {
+  ({Color background, Color foreground}) _statusStyle(AppColors colors, String status) {
     switch (status.trim().toLowerCase()) {
       case 'completed':
-        return const Color(0xFF1B8A5A);
+        return (
+          background: colors.statusApprovedBackground,
+          foreground: colors.statusApprovedForeground,
+        );
       case 'qa':
-        return const Color(0xFF00897B);
       case 'in_progress':
-        return const Color(0xFF1565C0);
+        return (
+          background: colors.statusInProgressBackground,
+          foreground: colors.statusInProgressForeground,
+        );
       case 'assigned':
-        return const Color(0xFF8E24AA);
+        return (
+          background: colors.statusAssignedBackground,
+          foreground: colors.statusAssignedForeground,
+        );
       case 'overdue':
-        return const Color(0xFFC62828);
+        return (background: colors.errorSurface, foreground: colors.error);
       default:
-        return AppTheme.navy;
+        return (background: colors.surfaceVariant, foreground: colors.textSecondary);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final tasks = _appController.tasks;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _onRefresh,
+          color: colors.primary,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -197,14 +206,14 @@ class _TaskListScreenState extends State<TaskListScreen> {
                       'Task List',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navy,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
                   Text(
                     'Page ${_appController.tasksCurrentPage}/${_appController.tasksLastPage}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF6A778B),
+                      color: colors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -221,10 +230,9 @@ class _TaskListScreenState extends State<TaskListScreen> {
                 ...tasks.map(
                   (task) => _TaskListCard(
                     task: task,
-                    formatDate: _formatDate,
                     toLabel: _toLabel,
-                    priorityColor: _priorityColor(task.priority),
-                    statusColor: _statusColor(task.status),
+                    priorityColor: _priorityColor(colors, task.priority),
+                    statusStyle: _statusStyle(colors, task.status),
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
@@ -243,11 +251,15 @@ class _TaskListScreenState extends State<TaskListScreen> {
                 OutlinedButton(
                   onPressed: _appController.tasksLoadingMore ? null : _appController.loadMoreTasks,
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    side: BorderSide(color: colors.primary),
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                    ),
                   ),
                   child: _appController.tasksLoadingMore
-                      ? const AppButtonLoader(color: AppTheme.navy, size: 20)
+                      ? AppButtonLoader(color: colors.primary, size: 20)
                       : const Text('Load more'),
                 ),
               ],
@@ -262,35 +274,28 @@ class _TaskListScreenState extends State<TaskListScreen> {
 class _TaskListCard extends StatelessWidget {
   const _TaskListCard({
     required this.task,
-    required this.formatDate,
     required this.toLabel,
     required this.priorityColor,
-    required this.statusColor,
+    required this.statusStyle,
     required this.onTap,
   });
 
   final TaskItem task;
-  final String Function(String?) formatDate;
   final String Function(String) toLabel;
   final Color priorityColor;
-  final Color statusColor;
+  final ({Color background, Color foreground}) statusStyle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -313,14 +318,14 @@ class _TaskListCard extends StatelessWidget {
                             task.title,
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: AppTheme.navy,
+                              color: colors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             task.description.isEmpty ? '-' : task.description,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF5F6D84),
+                              color: colors.textSecondary,
                               height: 1.4,
                             ),
                           ),
@@ -342,19 +347,19 @@ class _TaskListCard extends StatelessWidget {
                   children: [
                     _TaskPill(
                       label: toLabel(task.status),
-                      background: statusColor.withValues(alpha: 0.12),
-                      foreground: statusColor,
+                      background: statusStyle.background,
+                      foreground: statusStyle.foreground,
                     ),
                     _TaskPill(
                       label: toLabel(task.taskType),
-                      background: const Color(0xFFE8EEFC),
-                      foreground: AppTheme.navy,
+                      background: colors.chipBackground,
+                      foreground: colors.primary,
                     ),
                     if (task.isSupportingTask)
-                      const _TaskPill(
+                      _TaskPill(
                         label: 'Supporting',
-                        background: Color(0xFFFFF4E5),
-                        foreground: Color(0xFFB26A00),
+                        background: colors.warning.withValues(alpha: 0.15),
+                        foreground: colors.warning,
                       ),
                   ],
                 ),
@@ -408,16 +413,17 @@ class _TaskMetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: const Color(0xFF6A778B)),
+        Icon(icon, size: 18, color: colors.textSecondary),
         const SizedBox(width: 8),
         Expanded(
           child: RichText(
             text: TextSpan(
               style: theme.textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF6A778B),
+                color: colors.textSecondary,
                 height: 1.4,
               ),
               children: [
@@ -427,7 +433,7 @@ class _TaskMetaRow extends StatelessWidget {
                 ),
                 TextSpan(
                   text: value,
-                  style: const TextStyle(color: Color(0xFF1E293B), fontWeight: FontWeight.w600),
+                  style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -467,14 +473,19 @@ class _MessageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textColor = isError ? theme.colorScheme.error : const Color(0xFF5F6D84);
+    final colors = AppColors.of(context);
+    final textColor = isError ? theme.colorScheme.error : colors.textSecondary;
     final background = isError
         ? theme.colorScheme.errorContainer.withValues(alpha: 0.5)
-        : Colors.white;
+        : colors.surface;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border, width: 0.5),
+      ),
       child: Text(
         message,
         style: theme.textTheme.bodySmall?.copyWith(

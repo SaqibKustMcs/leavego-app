@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
+import 'package:leavego_app/controllers/theme_controller.dart';
 import 'package:leavego_app/data/api_service.dart';
 import 'package:leavego_app/data/data_service.dart';
 import 'package:leavego_app/firebase_options.dart';
@@ -42,16 +43,12 @@ Future<void> main() async {
   // Detect iOS reinstall and clear any Keychain auth token left behind.
   await SessionStorage.init();
 
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-    ),
-  );
   Get.put(DataService(), permanent: true);
   Get.put(ApiService(Get.find<DataService>()), permanent: true);
   Get.put(AppController(Get.find<ApiService>()), permanent: true);
+  final themeController = ThemeController();
+  Get.put(themeController, permanent: true);
+  await themeController.init();
   await Get.putAsync(() => ConnectivityService().init(), permanent: true);
   runApp(const LeaveProApp());
 }
@@ -61,27 +58,42 @@ class LeaveProApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TaskBulls',
-      theme: AppTheme.light(),
-      navigatorKey: NotificationNavigationService.navigatorKey,
-      home: const SplashScreen(),
-      debugShowCheckedModeBanner: false,
-      builder: (context, child) {
-        // Dismiss keyboard on empty-area taps and button taps alike.
-        return Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) {
-            FocusManager.instance.primaryFocus?.unfocus();
+    final themeController = Get.find<ThemeController>();
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'TaskBulls',
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: themeController.themeMode,
+          navigatorKey: NotificationNavigationService.navigatorKey,
+          home: const SplashScreen(),
+          debugShowCheckedModeBanner: false,
+          builder: (context, child) {
+            final brightness = Theme.of(context).brightness;
+            SystemChrome.setSystemUIOverlayStyle(
+              SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness:
+                    brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+                statusBarBrightness:
+                    brightness == Brightness.dark ? Brightness.dark : Brightness.light,
+              ),
+            );
+            return Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) {
+                FocusManager.instance.primaryFocus?.unfocus();
+              },
+              child: MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(AppTheme.textScale(context))),
+                child: ConnectivityBanner(child: child),
+              ),
+            );
           },
-          // Screen-size driven scaling only, so the device font size setting
-          // can never break a layout.
-          child: MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(AppTheme.textScale(context))),
-            child: ConnectivityBanner(child: child),
-          ),
         );
       },
     );

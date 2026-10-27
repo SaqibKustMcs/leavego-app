@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/news_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -32,7 +33,6 @@ class _EditNewsScreenState extends State<EditNewsScreen> {
     _appController = Get.find<AppController>();
     _titleController = TextEditingController(text: widget.news.title);
     _contentController = TextEditingController(text: widget.news.content);
-    _status = 'published';
   }
 
   @override
@@ -42,13 +42,18 @@ class _EditNewsScreenState extends State<EditNewsScreen> {
     super.dispose();
   }
 
-  void _clearErrors() {
-    titleError.value = '';
-    contentError.value = '';
+  InputDecoration _fieldDecoration(AppColors colors, {required String label}) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: colors.textSecondary),
+      filled: true,
+      fillColor: colors.inputFill,
+    );
   }
 
   Future<void> _submit() async {
-    _clearErrors();
+    titleError.value = '';
+    contentError.value = '';
     var ok = true;
 
     final title = _titleController.text.trim();
@@ -91,33 +96,36 @@ class _EditNewsScreenState extends State<EditNewsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(color: colors.textPrimary, fontSize: 16);
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Edit News'),
-        leading: const AppBackButton(),
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.black,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: AppBackButton(color: colors.primary),
+        title: Text(
+          'Edit News',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: colors.appBarForeground,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        centerTitle: false,
       ),
       body: SafeArea(
         child: ListView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
+                border: Border.all(color: colors.border, width: 0.5),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,16 +134,17 @@ class _EditNewsScreenState extends State<EditNewsScreen> {
                     'Update Announcement',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: Colors.black,
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 14),
                   Obx(
                     () => TextField(
                       controller: _titleController,
+                      style: fieldStyle,
+                      cursorColor: colors.primary,
                       onChanged: (_) => titleError.value = '',
-                      decoration: InputDecoration(
-                        labelText: 'Title',
+                      decoration: _fieldDecoration(colors, label: 'Title').copyWith(
                         errorText: titleError.value.isEmpty ? null : titleError.value,
                       ),
                     ),
@@ -145,9 +154,10 @@ class _EditNewsScreenState extends State<EditNewsScreen> {
                     () => TextField(
                       controller: _contentController,
                       maxLines: 6,
+                      style: fieldStyle,
+                      cursorColor: colors.primary,
                       onChanged: (_) => contentError.value = '',
-                      decoration: InputDecoration(
-                        labelText: 'Content',
+                      decoration: _fieldDecoration(colors, label: 'Content').copyWith(
                         errorText: contentError.value.isEmpty ? null : contentError.value,
                       ),
                     ),
@@ -155,31 +165,36 @@ class _EditNewsScreenState extends State<EditNewsScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: _statusOptions.contains(_status) ? _status : null,
+                    dropdownColor: colors.surface,
+                    style: fieldStyle,
                     items: _statusOptions
                         .map(
-                          (s) => DropdownMenuItem<String>(value: s, child: Text(s.toUpperCase())),
+                          (s) => DropdownMenuItem<String>(
+                            value: s,
+                            child: Text(s.toUpperCase(), style: TextStyle(color: colors.textPrimary)),
+                          ),
                         )
                         .toList(),
                     onChanged: _appController.updateNewsLoading
                         ? null
                         : (v) => setState(() => _status = v ?? _status),
-                    decoration: const InputDecoration(labelText: 'Status'),
+                    decoration: _fieldDecoration(colors, label: 'Status'),
                   ),
                   const SizedBox(height: 18),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [AppTheme.navy, AppTheme.lightNavy]),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
                     child: FilledButton(
                       onPressed: _appController.updateNewsLoading ? null : _submit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        minimumSize: const Size(double.infinity, 48),
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.textOnPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                        ),
                       ),
                       child: _appController.updateNewsLoading
-                          ? const AppButtonLoader(size: 22)
+                          ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                           : const Text('Update News'),
                     ),
                   ),

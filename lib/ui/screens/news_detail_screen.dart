@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leavego_app/models/news_response.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/utils/app_roles.dart';
 
@@ -40,28 +40,41 @@ class NewsDetailScreen extends StatelessWidget {
     }
   }
 
+  Widget _calendarWeekIcon(BuildContext context, AppColors colors) {
+    final image = Image.asset('assets/images/calendar-week.webp', height: 24, width: 24);
+    if (Theme.of(context).brightness == Brightness.dark) {
+      return ColorFiltered(
+        colorFilter: ColorFilter.mode(colors.textSecondary, BlendMode.srcIn),
+        child: image,
+      );
+    }
+    return image;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final imageUrl = _imageUrl;
-    final audience = news.targetAudience.trim();
     final dateLabel = _formatDate(news.publishedAt ?? news.createdAt);
     final postedBy = news.postedByName.trim();
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
+        backgroundColor: colors.scaffoldBackground,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           'News',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w700,
+            fontSize: 18,
           ),
         ),
-        leading: const AppBackButton(),
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.black,
-        elevation: 0,
+        centerTitle: false,
       ),
       body: SafeArea(
         child: ListView(
@@ -72,25 +85,21 @@ class NewsDetailScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Color(0xffFFFFFF),
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(width: 0.5, color: Color(0xffEEF4F2)),
-                  // boxShadow: [
-                  //   BoxShadow(
-                  //     color: Colors.black.withValues(alpha: 0.04),
-                  //     blurRadius: 12,
-                  //     offset: const Offset(0, 5),
-                  //   ),
-                  // ],
+                  border: Border.all(width: 0.5, color: colors.border),
                 ),
                 child: Row(
                   children: [
                     CircleAvatar(
                       radius: 20,
-                      backgroundColor: AppTheme.navy.withValues(alpha: 0.12),
+                      backgroundColor: colors.primary.withValues(alpha: 0.15),
                       child: Text(
                         postedBy[0].toUpperCase(),
-                        style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -102,13 +111,14 @@ class NewsDetailScreen extends StatelessWidget {
                             postedBy,
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w700,
+                              color: colors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             AppRoles.displayName(news.postedByRole),
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF6A778B),
+                              color: colors.textSecondary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -131,11 +141,15 @@ class NewsDetailScreen extends StatelessWidget {
                   fit: BoxFit.cover,
                   loadingBuilder: (context, child, progress) {
                     if (progress == null) return child;
+                    final loaderColors = AppColors.of(context);
                     return Container(
                       height: 210,
-                      color: Colors.white,
+                      color: loaderColors.surface,
                       alignment: Alignment.center,
-                      child: const CircularProgressIndicator(strokeWidth: 2, color: AppTheme.navy),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: loaderColors.primary,
+                      ),
                     );
                   },
                   errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
@@ -146,9 +160,9 @@ class NewsDetailScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Color(0xffFFFFFF),
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(width: 0.5, color: Color(0xffEEF4F2)),
+                border: Border.all(width: 0.5, color: colors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,12 +176,12 @@ class NewsDetailScreen extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Image.asset("assets/images/calendar-week.webp", height: 24, width: 24),
+                            _calendarWeekIcon(context, colors),
                             const SizedBox(width: 6),
                             Text(
                               dateLabel,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: const Color(0xFF4C4C4C),
+                                color: colors.textSecondary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -181,20 +195,20 @@ class NewsDetailScreen extends StatelessWidget {
                     news.title.isEmpty ? 'Company News' : news.title,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w500,
-                      color: Color(0xff173559),
+                      color: colors.textPrimary,
                       fontSize: 18,
                       height: 1.25,
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Divider(height: 1, color: Color(0xFFE7ECF5)),
+                  Divider(height: 1, color: colors.divider),
                   const SizedBox(height: 14),
                   Text(
                     news.content.isEmpty ? 'No details provided.' : news.content,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
-                      color: Color(0xff090909),
+                      color: colors.textPrimary,
                       height: 1.5,
                     ),
                   ),

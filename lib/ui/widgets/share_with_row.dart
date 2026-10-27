@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leavego_app/models/users_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 class ShareWithRow extends StatelessWidget {
   const ShareWithRow({
@@ -16,9 +17,6 @@ class ShareWithRow extends StatelessWidget {
   final List<AppUserItem> selectedUsers;
   final VoidCallback? onTap;
   final String label;
-
-  static const Color _primary = Color(0xFF173559);
-  static const Color _fieldBorder = Color(0xFFEEF4F2);
 
   static const List<Color> _avatarColors = <Color>[
     Color(0xFF7986CB),
@@ -37,10 +35,11 @@ class ShareWithRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final extraCount = selectedUsers.length > 1 ? selectedUsers.length - 1 : 0;
 
     return Material(
-      color: Colors.white,
+      color: colors.inputFill,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
@@ -50,24 +49,24 @@ class ShareWithRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: _fieldBorder, width: 0.5),
+            border: Border.all(color: colors.inputBorder, width: 0.5),
           ),
           child: Row(
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF6E6E6E),
+                  color: colors.textSecondary,
                 ),
               ),
               const Spacer(),
               if (usersLoading)
-                const SizedBox(
+                SizedBox(
                   width: 22,
                   height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: _primary),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
                 )
               else if (selectedUsers.isNotEmpty) ...[
                 Stack(
@@ -93,11 +92,11 @@ class ShareWithRow extends StatelessWidget {
                             const SizedBox(width: 6),
                             CircleAvatar(
                               radius: 16,
-                              backgroundColor: const Color(0xFFE5F1FE),
+                              backgroundColor: colors.chipBackground,
                               child: Text(
                                 '+$extraCount',
-                                style: const TextStyle(
-                                  color: _primary,
+                                style: TextStyle(
+                                  color: colors.primary,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                 ),
@@ -111,10 +110,10 @@ class ShareWithRow extends StatelessWidget {
               ] else
                 Text(
                   usersAvailable ? 'Select' : 'No users',
-                  style: const TextStyle(color: Color(0xFF6A778B), fontSize: 14),
+                  style: TextStyle(color: colors.textSecondary, fontSize: 14),
                 ),
               const SizedBox(width: 17),
-              const Icon(Icons.chevron_right_rounded, color: _primary),
+              Icon(Icons.chevron_right_rounded, color: colors.primary),
             ],
           ),
         ),

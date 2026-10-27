@@ -26,7 +26,7 @@ import 'package:leavego_app/ui/widgets/glance_compact_stepper.dart';
 import 'package:leavego_app/ui/widgets/glance_meeting_labels.dart';
 import 'package:leavego_app/ui/screens/task_detail_screen.dart';
 import 'package:leavego_app/utils/task_datetime_format.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/utils/app_roles.dart';
 import 'package:linear_progress_bar/linear_progress_bar.dart';
@@ -236,11 +236,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final lastLeave = _lastApprovedLeave(_appController.myLeaves);
     final canViewLeaveReport = AppRoles.canViewLeaveReport(_appController.meData?.role);
 
+    final colors = AppColors.of(context);
+
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _onRefresh,
+          color: colors.primary,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
@@ -432,6 +435,7 @@ class _NewsCarouselState extends State<_NewsCarousel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -443,17 +447,18 @@ class _NewsCarouselState extends State<_NewsCarousel> {
                 'Latest News',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: Colors.black,
+                  color: colors.textPrimary,
                 ),
               ),
             ),
             TextButton(
               onPressed: widget.onSeeAll,
+              style: TextButton.styleFrom(foregroundColor: colors.primary),
               child: Text(
                 'See all',
                 style: TextStyle(
                   decoration: TextDecoration.underline,
-                  decorationColor: AppTheme.navy,
+                  decorationColor: colors.primary,
                 ),
               ),
             ),
@@ -491,7 +496,7 @@ class _NewsCarouselState extends State<_NewsCarousel> {
                 width: active ? 18 : 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: active ? AppTheme.navy : AppTheme.navy.withValues(alpha: 0.25),
+                  color: active ? colors.primary : colors.primary.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(999),
                 ),
               );
@@ -513,6 +518,7 @@ class _NewsCarouselCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final audience = item.targetAudience.trim();
     final imageUrl = item.image?.trim();
 
@@ -524,14 +530,14 @@ class _NewsCarouselCard extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            gradient: const LinearGradient(
-              colors: [AppTheme.navy, AppTheme.lightNavy],
+            gradient: LinearGradient(
+              colors: [colors.primary, colors.primaryGradientEnd],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.navy.withValues(alpha: 0.22),
+                color: colors.shadow.withValues(alpha: 0.35),
                 blurRadius: 18,
                 offset: const Offset(0, 8),
               ),
@@ -557,8 +563,8 @@ class _NewsCarouselCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   gradient: LinearGradient(
                     colors: [
-                      AppTheme.navy.withValues(alpha: 0.92),
-                      AppTheme.lightNavy.withValues(alpha: 0.78),
+                      colors.primary.withValues(alpha: 0.92),
+                      colors.primaryGradientEnd.withValues(alpha: 0.78),
                     ],
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
@@ -707,8 +713,6 @@ class _HomeHeader extends StatelessWidget {
   final VoidCallback onProfileTap;
   final VoidCallback onBarChartTap;
 
-  static const Color _primary = Color(0xFF173559);
-
   String get _initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
@@ -718,19 +722,22 @@ class _HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final displayName = name.trim().isEmpty ? 'there' : name.trim();
+    final chartIcon = Image.asset(barChartIcon, width: 22, height: 22, fit: BoxFit.contain);
 
     return Container(
-      padding: EdgeInsets.all(6),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Color(0xffFFFFFF),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.border, width: 0.5),
         boxShadow: [
           BoxShadow(
-            color: Color(0xff0000000).withOpacity(0.05),
-            spreadRadius: 0.1,
-            blurRadius: 0.4,
-            offset: Offset(0, 0.6),
+            color: colors.shadow.withValues(alpha: isDark ? 0.25 : 0.08),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -747,14 +754,14 @@ class _HomeHeader extends StatelessWidget {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1E7FE),
+                  color: colors.avatarBackground,
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE2CEFE), width: 0.5),
+                  border: Border.all(color: colors.borderStrong, width: 0.5),
                 ),
                 child: Text(
                   _initials,
-                  style: const TextStyle(
-                    color: _primary,
+                  style: TextStyle(
+                    color: colors.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -774,10 +781,10 @@ class _HomeHeader extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Text(
+                        Text(
                           'Hey,',
                           style: TextStyle(
-                            color: Color(0xFF6A778B),
+                            color: colors.textSecondary,
                             fontWeight: FontWeight.w500,
                             fontSize: 14,
                           ),
@@ -791,15 +798,15 @@ class _HomeHeader extends StatelessWidget {
                       displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _primary,
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 18,
                       ),
                     ),
                     if (todayTasksTotal > 0 || todayTasksProgressLoading) ...[
                       const SizedBox(height: 2),
-                      Container(
+                      SizedBox(
                         width: 135,
                         child: LinearProgressBar(
                           maxSteps: todayTasksTotal > 0 ? todayTasksTotal : 1,
@@ -808,8 +815,8 @@ class _HomeHeader extends StatelessWidget {
                             0,
                             todayTasksTotal > 0 ? todayTasksTotal : 1,
                           ),
-                          progressColor: const Color(0xFF2B68B1),
-                          backgroundColor: const Color(0xFFBE2A30),
+                          progressColor: colors.primary,
+                          backgroundColor: Color(0xffBE2A30),
                           borderRadius: BorderRadius.circular(10),
                           minHeight: 3,
                         ),
@@ -835,14 +842,19 @@ class _HomeHeader extends StatelessWidget {
           ),
           if (showBarChart)
             Material(
-              color: const Color(0xFFF1E7FE),
+              color: colors.chipBackgroundAlt,
               shape: const CircleBorder(),
               child: InkWell(
                 onTap: onBarChartTap,
                 customBorder: const CircleBorder(),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Image.asset(barChartIcon, width: 22, height: 22, fit: BoxFit.contain),
+                  child: isDark
+                      ? ColorFiltered(
+                          colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                          child: chartIcon,
+                        )
+                      : chartIcon,
                 ),
               ),
             ),
@@ -883,7 +895,11 @@ class _MeetingsGlanceSection extends StatelessWidget {
             if (connectLoading)
               const AppLoader(size: 28)
             else
-              TextButton(onPressed: onConnect, child: const Text('Connect Google Calendar')),
+              TextButton(
+                onPressed: onConnect,
+                style: TextButton.styleFrom(foregroundColor: AppColors.of(context).primary),
+                child: const Text('Connect Google Calendar'),
+              ),
           ],
         ),
       );
@@ -945,7 +961,6 @@ class _TodayAtGlanceCard extends StatelessWidget {
   final VoidCallback onViewAll;
   final ValueChanged<TaskItem> onTaskTap;
 
-  static const Color _primary = Color(0xFF173559);
   static const _stepColors = <Color>[Color(0xFF82CEB1), Color(0xFF4DA992), Color(0xFF5B9BD5)];
 
   String _taskTimeLabel(TaskItem task) {
@@ -959,22 +974,28 @@ class _TodayAtGlanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Color(0xffFFFFFF),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Today’s at a glance',
-                  style: TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 16),
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
                 ),
               ),
               TodayGlanceTabSwitcher(compact: true, selected: selectedTab, onChanged: onTabChanged),
@@ -1018,17 +1039,17 @@ class _TodayAtGlanceCard extends StatelessWidget {
                         children: [
                           Text(
                             '$tasksDueCount',
-                            style: const TextStyle(
-                              color: Color(0xff000000),
+                            style: TextStyle(
+                              color: colors.textPrimary,
                               fontWeight: FontWeight.w600,
                               fontSize: 17,
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Tasks due',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFF000000),
+                              color: colors.textSecondary,
                               fontWeight: FontWeight.w400,
                               fontSize: 10.5,
                             ),
@@ -1055,7 +1076,7 @@ class _TodayAtGlanceCard extends StatelessWidget {
             child: TextButton(
               onPressed: onViewAll,
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF6A778B),
+                foregroundColor: colors.textSecondary,
                 padding: EdgeInsets.zero,
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1063,15 +1084,15 @@ class _TodayAtGlanceCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  const Text(
+                  Text(
                     'View All ',
                     style: TextStyle(
                       fontWeight: FontWeight.w400,
-                      color: Color(0xff6E6E6E),
+                      color: colors.textSecondary,
                       fontSize: 12,
                     ),
                   ),
-                  Icon(Icons.arrow_forward_ios_sharp, size: 13, color: Color(0xff6E6E6E)),
+                  Icon(Icons.arrow_forward_ios_sharp, size: 13, color: colors.textSecondary),
                 ],
               ),
             ),
@@ -1089,12 +1110,9 @@ class _GradientDonutRing extends StatelessWidget {
   final double size;
   final double strokeWidth;
 
-  static const Color _track = Color(0xFFD9D9D9);
-  static const Color _gradientStart = Color(0xFF4DA992);
-  static const Color _gradientEnd = Color(0xFF82CEB1);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return SizedBox(
       width: size,
       height: size,
@@ -1102,9 +1120,9 @@ class _GradientDonutRing extends StatelessWidget {
         painter: _GradientDonutRingPainter(
           progress: progress.clamp(0.0, 1.0),
           strokeWidth: strokeWidth,
-          trackColor: _track,
-          gradientStart: _gradientStart,
-          gradientEnd: _gradientEnd,
+          trackColor: colors.progressTrack,
+          gradientStart: colors.tabSelected,
+          gradientEnd: const Color(0xFF82CEB1),
         ),
       ),
     );
@@ -1183,12 +1201,12 @@ class _GlanceTaskStepper extends StatelessWidget {
   final String Function(TaskItem task) timeLabelFor;
   final ValueChanged<TaskItem> onTaskTap;
 
-  static const Color _line = Color(0xFF173559);
   static const double _dotSize = 10;
   static const double _railWidth = 22;
 
   @override
   Widget build(BuildContext context) {
+    final lineColor = AppColors.of(context).primary;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Stack(
@@ -1199,7 +1217,7 @@ class _GlanceTaskStepper extends StatelessWidget {
                 left: (_railWidth - 1.5) / 2,
                 top: _dotSize / 2 + 2,
                 bottom: _dotSize / 2 + 2,
-                child: Container(width: 1.5, color: _line.withValues(alpha: 0.35)),
+                child: Container(width: 1.5, color: lineColor.withValues(alpha: 0.35)),
               ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1244,6 +1262,7 @@ class _GlanceStepperRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1261,7 +1280,7 @@ class _GlanceStepperRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: dotColor,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: colors.surface, width: 1.5),
                     boxShadow: [
                       BoxShadow(
                         color: dotColor.withValues(alpha: 0.35),
@@ -1283,8 +1302,8 @@ class _GlanceStepperRow extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF000000),
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
                         height: 1.25,
@@ -1293,8 +1312,8 @@ class _GlanceStepperRow extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: Color(0xFF17355B),
+                      style: TextStyle(
+                        color: colors.textSecondary,
                         fontWeight: FontWeight.w500,
                         fontSize: 10,
                         height: 1.2,
@@ -1318,13 +1337,12 @@ class _NextUpCard extends StatelessWidget {
   final TaskItem task;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final projectName = task.project?.name ?? 'Task';
     return Material(
-      color: const Color(0xFFF0FFFA),
+      color: colors.nextUpBackground,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -1336,10 +1354,14 @@ class _NextUpCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Next Up',
-                      style: TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 16),
+                      style: TextStyle(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                   Row(
@@ -1349,10 +1371,10 @@ class _NextUpCard extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w400,
                           fontSize: 12,
-                          color: Color(0xff6E6E6E),
+                          color: colors.textSecondary,
                         ),
                       ),
-                      Icon(Icons.arrow_forward_ios_sharp, size: 13, color: Color(0xff6E6E6E)),
+                      Icon(Icons.arrow_forward_ios_sharp, size: 13, color: colors.textSecondary),
                     ],
                   ),
                 ],
@@ -1364,10 +1386,7 @@ class _NextUpCard extends StatelessWidget {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF55957F),
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: BoxDecoration(color: colors.tabSelected, shape: BoxShape.circle),
                     alignment: Alignment.center,
                     child: Image.asset(iconAsset, width: 22, height: 22, fit: BoxFit.contain),
                   ),
@@ -1378,8 +1397,8 @@ class _NextUpCard extends StatelessWidget {
                       children: [
                         Text(
                           task.title,
-                          style: const TextStyle(
-                            color: _primary,
+                          style: TextStyle(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
@@ -1389,28 +1408,28 @@ class _NextUpCard extends StatelessWidget {
                           children: [
                             Text(
                               projectName,
-                              style: const TextStyle(
-                                color: Color(0xFF6A778B),
+                              style: TextStyle(
+                                color: colors.textSecondary,
                                 fontWeight: FontWeight.w500,
                                 fontSize: 12,
                               ),
                             ),
-                            SizedBox(width: 12),
+                            const SizedBox(width: 12),
                             Row(
                               children: [
                                 Container(
                                   width: 6,
                                   height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF26A69A),
+                                  decoration: BoxDecoration(
+                                    color: colors.success,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
-                                const Text(
+                                Text(
                                   'Due today',
                                   style: TextStyle(
-                                    color: Color(0xFF6A778B),
+                                    color: colors.textSecondary,
                                     fontWeight: FontWeight.w500,
                                     fontSize: 12,
                                   ),
@@ -1445,23 +1464,22 @@ class _CompanyUpdateCard extends StatelessWidget {
   final VoidCallback onViewAll;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final raw = news.content.trim().isNotEmpty ? news.content.trim() : news.title;
     final body = raw.replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final icon = Image.asset(iconAsset, width: 22, height: 22, fit: BoxFit.contain);
     return Material(
-      color: const Color(0xFFFAF6FF),
+      color: isDark ? colors.surfaceVariant : const Color(0xFFFAF6FF),
       borderRadius: BorderRadius.circular(16),
-
       child: InkWell(
         onTap: onTap,
-
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(width: 0.5, color: Color(0xffEEEEEE)),
+            border: Border.all(width: 0.5, color: colors.border),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -1470,13 +1488,18 @@ class _CompanyUpdateCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Image.asset(iconAsset, width: 22, height: 22, fit: BoxFit.contain),
+                    isDark
+                        ? ColorFiltered(
+                            colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                            child: icon,
+                          )
+                        : icon,
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Company Update',
                         style: TextStyle(
-                          color: _primary,
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
@@ -1485,22 +1508,26 @@ class _CompanyUpdateCard extends StatelessWidget {
                     TextButton(
                       onPressed: onViewAll,
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF6A778B),
+                        foregroundColor: colors.textSecondary,
                         padding: EdgeInsets.zero,
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       child: Row(
                         children: [
-                          const Text(
+                          Text(
                             'View all ',
                             style: TextStyle(
                               fontWeight: FontWeight.w400,
                               fontSize: 12,
-                              color: Color(0xff6E6E6E),
+                              color: colors.textSecondary,
                             ),
                           ),
-                          Icon(Icons.arrow_forward_ios_sharp, size: 13, color: Color(0xff6E6E6E)),
+                          Icon(
+                            Icons.arrow_forward_ios_sharp,
+                            size: 13,
+                            color: colors.textSecondary,
+                          ),
                         ],
                       ),
                     ),
@@ -1514,7 +1541,7 @@ class _CompanyUpdateCard extends StatelessWidget {
                       Container(
                         width: 2,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF17355B),
+                          color: colors.primary,
                           borderRadius: BorderRadius.circular(999),
                         ),
                       ),
@@ -1524,8 +1551,8 @@ class _CompanyUpdateCard extends StatelessWidget {
                           body,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xff000000),
+                          style: TextStyle(
+                            color: colors.textSecondary,
                             fontWeight: FontWeight.w400,
                             fontSize: 12,
                             height: 1.35,
@@ -1561,16 +1588,17 @@ class _WorkPulseCard extends StatelessWidget {
   final String Function(int value) formatCount;
   final VoidCallback onViewAll;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final icon = Image.asset(iconAsset, width: 24, height: 24, fit: BoxFit.contain);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Color(0xffFFFFFF),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Color(0xFF000000).withOpacity(0.05), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1578,33 +1606,42 @@ class _WorkPulseCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Image.asset(iconAsset, width: 24, height: 24, fit: BoxFit.contain),
+              isDark
+                  ? ColorFiltered(
+                      colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                      child: icon,
+                    )
+                  : icon,
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Work Pulse',
-                  style: TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 16),
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: onViewAll,
                 style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF6A778B),
+                  foregroundColor: colors.textSecondary,
                   padding: EdgeInsets.zero,
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Row(
                   children: [
-                    const Text(
+                    Text(
                       'View all ',
                       style: TextStyle(
                         fontWeight: FontWeight.w400,
                         fontSize: 12,
-                        color: Color(0xff6E6E6E),
+                        color: colors.textSecondary,
                       ),
                     ),
-                    Icon(Icons.arrow_forward_ios_sharp, size: 13, color: Color(0xff6E6E6E)),
+                    Icon(Icons.arrow_forward_ios_sharp, size: 13, color: colors.textSecondary),
                   ],
                 ),
               ),
@@ -1657,53 +1694,56 @@ class _HomeLeaveBalancesCard extends StatelessWidget {
   final int? lastLeaveDays;
   final VoidCallback onViewDetails;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _mintPanel = Color(0xFFF0FAF8);
-  static const Color _muted = Color(0xFF6E778B);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final daysLabel = lastLeaveDays == null
         ? null
         : '(${lastLeaveDays!} ${lastLeaveDays == 1 ? 'Day' : 'Days'})';
+    final calIcon = Image.asset(calendarIcon, width: 18, height: 18, fit: BoxFit.contain);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Leave Balances',
-                  style: TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 16),
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: onViewDetails,
                 style: TextButton.styleFrom(
-                  foregroundColor: _muted,
+                  foregroundColor: colors.textSecondary,
                   padding: EdgeInsets.zero,
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Text(
                       'View details ',
                       style: TextStyle(
                         fontWeight: FontWeight.w400,
                         fontSize: 12,
-                        color: Color(0xff6E6E6E),
+                        color: colors.textSecondary,
                       ),
                     ),
-                    Icon(Icons.arrow_forward_ios_sharp, size: 13, color: Color(0xff6E6E6E)),
+                    Icon(Icons.arrow_forward_ios_sharp, size: 13, color: colors.textSecondary),
                   ],
                 ),
               ),
@@ -1713,7 +1753,7 @@ class _HomeLeaveBalancesCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0FFFA),
+              color: colors.leaveMintPanel,
               borderRadius: BorderRadius.circular(12),
             ),
             child: IntrinsicHeight(
@@ -1728,18 +1768,18 @@ class _HomeLeaveBalancesCard extends StatelessWidget {
                       children: [
                         Text(
                           '$leaveCredits',
-                          style: const TextStyle(
-                            color: Color(0xff000000),
+                          style: TextStyle(
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
                             height: 1.1,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Leave Credits',
                           style: TextStyle(
-                            color: Color(0xff4C4C4C),
+                            color: colors.textSecondary,
                             fontWeight: FontWeight.w400,
                             fontSize: 14,
                           ),
@@ -1750,7 +1790,7 @@ class _HomeLeaveBalancesCard extends StatelessWidget {
                   Container(
                     width: 1,
                     margin: const EdgeInsets.symmetric(horizontal: 12),
-                    color: Color(0xff17355B).withOpacity(0.1),
+                    color: colors.primary.withValues(alpha: 0.15),
                   ),
                   Expanded(
                     flex: 5,
@@ -1758,10 +1798,10 @@ class _HomeLeaveBalancesCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Text(
                           'Last Leave',
                           style: TextStyle(
-                            color: Color(0xff4C4C4C),
+                            color: colors.textSecondary,
                             fontWeight: FontWeight.w400,
                             fontSize: 14,
                           ),
@@ -1770,13 +1810,21 @@ class _HomeLeaveBalancesCard extends StatelessWidget {
                         if (lastLeaveRange != null) ...[
                           Row(
                             children: [
-                              Image.asset(calendarIcon, width: 18, height: 18, fit: BoxFit.contain),
+                              isDark
+                                  ? ColorFiltered(
+                                      colorFilter: ColorFilter.mode(
+                                        colors.primary,
+                                        BlendMode.srcIn,
+                                      ),
+                                      child: calIcon,
+                                    )
+                                  : calIcon,
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   lastLeaveRange!,
-                                  style: const TextStyle(
-                                    color: Color(0xFF000000),
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
                                     fontWeight: FontWeight.w500,
                                     fontSize: 14,
                                   ),
@@ -1788,18 +1836,18 @@ class _HomeLeaveBalancesCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               daysLabel,
-                              style: const TextStyle(
-                                color: Color(0xff4C4C4C),
+                              style: TextStyle(
+                                color: colors.textSecondary,
                                 fontWeight: FontWeight.w400,
                                 fontSize: 12,
                               ),
                             ),
                           ],
                         ] else
-                          const Text(
+                          Text(
                             'No approved leave yet.',
                             style: TextStyle(
-                              color: _muted,
+                              color: colors.textSecondary,
                               fontWeight: FontWeight.w400,
                               fontSize: 12,
                             ),
@@ -1824,19 +1872,14 @@ class _WorkPulseMetric extends StatelessWidget {
   final String label;
   final Color dotColor;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Column(
       children: [
         Text(
           value,
-          style: const TextStyle(
-            color: Color(0xff000000),
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-          ),
+          style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w600, fontSize: 16),
         ),
         const SizedBox(height: 6),
         Row(
@@ -1854,8 +1897,8 @@ class _WorkPulseMetric extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF000000),
+                style: TextStyle(
+                  color: colors.textSecondary,
                   fontWeight: FontWeight.w400,
                   fontSize: 14,
                 ),
@@ -1928,12 +1971,13 @@ class _HomeTodayTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final priority = task.priority.trim().toLowerCase();
     final priorityColor = _priorityColor(priority);
     final projectName = task.project?.name ?? '';
 
     return Material(
-      color: const Color(0xFFF8FAFF),
+      color: colors.cardHighlight,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -1951,7 +1995,7 @@ class _HomeTodayTaskCard extends StatelessWidget {
                       task.title,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.navy,
+                        color: colors.textPrimary,
                       ),
                     ),
                   ),
@@ -1980,7 +2024,7 @@ class _HomeTodayTaskCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF5F6D84),
+                    color: colors.textSecondary,
                     height: 1.4,
                   ),
                 ),
@@ -1989,7 +2033,7 @@ class _HomeTodayTaskCard extends StatelessWidget {
               Row(
                 children: [
                   if (projectName.isNotEmpty) ...[
-                    const Icon(Icons.folder_outlined, size: 16, color: Color(0xFF6A778B)),
+                    Icon(Icons.folder_outlined, size: 16, color: colors.iconMuted),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -1997,19 +2041,19 @@ class _HomeTodayTaskCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF1E293B),
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
                   ],
-                  const Icon(Icons.event_outlined, size: 16, color: Color(0xFF6A778B)),
+                  Icon(Icons.event_outlined, size: 16, color: colors.iconMuted),
                   const SizedBox(width: 6),
                   Text(
                     TaskDateTimeFormat.formatDateTime(date: task.dueDate, time: task.dueTime),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF1E293B),
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

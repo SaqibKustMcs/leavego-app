@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/departments_response.dart';
 import 'package:leavego_app/models/users_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 
@@ -313,6 +314,7 @@ class _TasksScreenState extends State<TasksScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final role = (_appController.meData?.role ?? '').trim().toLowerCase();
     final canCreateTask = role == '$role';
 
@@ -329,10 +331,11 @@ class _TasksScreenState extends State<TasksScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _onRefresh,
+          color: colors.primary,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -570,18 +573,28 @@ class _TaskCreateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(color: colors.textPrimary, fontSize: 14);
+
+    InputDecoration fieldDecoration({required String labelText, String? hintText, String? errorText, Widget? suffixIcon}) {
+      return InputDecoration(
+        labelText: labelText,
+        hintText: hintText,
+        errorText: errorText,
+        suffixIcon: suffixIcon,
+        filled: true,
+        fillColor: colors.inputFill,
+        labelStyle: TextStyle(color: colors.textSecondary),
+        hintStyle: TextStyle(color: colors.textHint),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -590,13 +603,13 @@ class _TaskCreateCard extends StatelessWidget {
             'Create Task',
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
-              color: AppTheme.navy,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Assign a new task to your team member.',
-            style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFF6A778B)),
+            style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary),
           ),
           if (usersLoading || departmentsLoading)
             const Padding(
@@ -618,8 +631,10 @@ class _TaskCreateCard extends StatelessWidget {
           Obx(
             () => TextField(
               controller: titleController,
+              style: fieldStyle,
+              cursorColor: colors.primary,
               onChanged: (_) => titleError.value = '',
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Title',
                 hintText: 'e.g., Prepare Sprint Report',
                 errorText: titleError.value.isEmpty ? null : titleError.value,
@@ -631,8 +646,10 @@ class _TaskCreateCard extends StatelessWidget {
             () => TextField(
               controller: descriptionController,
               maxLines: 3,
+              style: fieldStyle,
+              cursorColor: colors.primary,
               onChanged: (_) => descriptionError.value = '',
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Description',
                 hintText: 'Write task details...',
                 errorText: descriptionError.value.isEmpty ? null : descriptionError.value,
@@ -643,16 +660,21 @@ class _TaskCreateCard extends StatelessWidget {
           Obx(
             () => DropdownButtonFormField<String>(
               value: selectedTaskType,
+              dropdownColor: colors.surface,
+              style: fieldStyle,
               items: taskTypes
                   .map(
                     (value) => DropdownMenuItem<String>(
                       value: value,
-                      child: Text(value.replaceAll('_', ' ')),
+                      child: Text(
+                        value.replaceAll('_', ' '),
+                        style: TextStyle(color: colors.textPrimary),
+                      ),
                     ),
                   )
                   .toList(),
               onChanged: onTaskTypeChanged,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Task Type',
                 errorText: taskTypeError.value.isEmpty ? null : taskTypeError.value,
               ),
@@ -662,14 +684,21 @@ class _TaskCreateCard extends StatelessWidget {
           Obx(
             () => DropdownButtonFormField<String>(
               value: selectedPriority,
+              dropdownColor: colors.surface,
+              style: fieldStyle,
               items: priorities
                   .map(
-                    (value) =>
-                        DropdownMenuItem<String>(value: value, child: Text(value.toUpperCase())),
+                    (value) => DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(
+                        value.toUpperCase(),
+                        style: TextStyle(color: colors.textPrimary),
+                      ),
+                    ),
                   )
                   .toList(),
               onChanged: onPriorityChanged,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Priority',
                 errorText: priorityError.value.isEmpty ? null : priorityError.value,
               ),
@@ -679,16 +708,21 @@ class _TaskCreateCard extends StatelessWidget {
           Obx(
             () => DropdownButtonFormField<String>(
               value: selectedAssignedTo,
+              dropdownColor: colors.surface,
+              style: fieldStyle,
               items: users
                   .map(
                     (user) => DropdownMenuItem<String>(
                       value: user.id.toString(),
-                      child: Text('${user.name} • ${user.role}'),
+                      child: Text(
+                        '${user.name} • ${user.role}',
+                        style: TextStyle(color: colors.textPrimary),
+                      ),
                     ),
                   )
                   .toList(),
               onChanged: onAssignedToChanged,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Assign To',
                 errorText: assignedToError.value.isEmpty ? null : assignedToError.value,
               ),
@@ -698,16 +732,21 @@ class _TaskCreateCard extends StatelessWidget {
           Obx(
             () => DropdownButtonFormField<String>(
               value: selectedDepartmentId,
+              dropdownColor: colors.surface,
+              style: fieldStyle,
               items: departments
                   .map(
                     (department) => DropdownMenuItem<String>(
                       value: department.id.toString(),
-                      child: Text(department.name),
+                      child: Text(
+                        department.name,
+                        style: TextStyle(color: colors.textPrimary),
+                      ),
                     ),
                   )
                   .toList(),
               onChanged: onDepartmentChanged,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Department',
                 errorText: departmentError.value.isEmpty ? null : departmentError.value,
               ),
@@ -718,11 +757,12 @@ class _TaskCreateCard extends StatelessWidget {
             () => TextField(
               controller: startDateController,
               readOnly: true,
+              style: fieldStyle,
               onTap: onPickStartDate,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Start Date',
                 hintText: 'YYYY-MM-DD',
-                suffixIcon: const Icon(Icons.calendar_today_outlined),
+                suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
                 errorText: startDateError.value.isEmpty ? null : startDateError.value,
               ),
             ),
@@ -732,11 +772,12 @@ class _TaskCreateCard extends StatelessWidget {
             () => TextField(
               controller: startTimeController,
               readOnly: true,
+              style: fieldStyle,
               onTap: onPickStartTime,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Start Time',
                 hintText: 'HH:mm',
-                suffixIcon: const Icon(Icons.access_time_outlined),
+                suffixIcon: Icon(Icons.access_time_outlined, color: colors.textSecondary),
                 errorText: startTimeError.value.isEmpty ? null : startTimeError.value,
               ),
             ),
@@ -746,11 +787,12 @@ class _TaskCreateCard extends StatelessWidget {
             () => TextField(
               controller: dueDateController,
               readOnly: true,
+              style: fieldStyle,
               onTap: onPickDueDate,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'End Date',
                 hintText: 'YYYY-MM-DD',
-                suffixIcon: const Icon(Icons.calendar_today_outlined),
+                suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
                 errorText: dueDateError.value.isEmpty ? null : dueDateError.value,
               ),
             ),
@@ -760,11 +802,12 @@ class _TaskCreateCard extends StatelessWidget {
             () => TextField(
               controller: dueTimeController,
               readOnly: true,
+              style: fieldStyle,
               onTap: onPickDueTime,
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Due Time',
                 hintText: 'HH:mm',
-                suffixIcon: const Icon(Icons.access_time_outlined),
+                suffixIcon: Icon(Icons.access_time_outlined, color: colors.textSecondary),
                 errorText: dueTimeError.value.isEmpty ? null : dueTimeError.value,
               ),
             ),
@@ -774,8 +817,10 @@ class _TaskCreateCard extends StatelessWidget {
             () => TextField(
               controller: estimatedHoursController,
               keyboardType: TextInputType.number,
+              style: fieldStyle,
+              cursorColor: colors.primary,
               onChanged: (_) => estimatedHoursError.value = '',
-              decoration: InputDecoration(
+              decoration: fieldDecoration(
                 labelText: 'Estimated Hours',
                 hintText: 'e.g., 6',
                 errorText: estimatedHoursError.value.isEmpty ? null : estimatedHoursError.value,
@@ -783,20 +828,18 @@ class _TaskCreateCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          Container(
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [AppTheme.navy, AppTheme.lightNavy]),
-              borderRadius: BorderRadius.circular(14),
-            ),
+          SizedBox(
+            width: double.infinity,
+            height: 50,
             child: FilledButton(
               onPressed: createTaskLoading ? null : onSubmit,
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.transparent,
-                shadowColor: Colors.transparent,
-                minimumSize: const Size(double.infinity, 50),
+                backgroundColor: colors.primary,
+                foregroundColor: colors.textOnPrimary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               child: createTaskLoading
-                  ? const AppButtonLoader(size: 22)
+                  ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                   : const Text('Create Task'),
             ),
           ),
@@ -815,14 +858,19 @@ class _MessageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textColor = isError ? theme.colorScheme.error : const Color(0xFF5F6D84);
+    final colors = AppColors.of(context);
+    final textColor = isError ? theme.colorScheme.error : colors.textSecondary;
     final background = isError
         ? theme.colorScheme.errorContainer.withValues(alpha: 0.5)
-        : Colors.white;
+        : colors.surface;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border, width: 0.5),
+      ),
       child: Text(
         message,
         style: theme.textTheme.bodySmall?.copyWith(

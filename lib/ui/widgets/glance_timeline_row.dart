@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 /// Task-style row used on Today's Glance (timeline + card).
 class GlanceTimelineRow extends StatelessWidget {
@@ -21,12 +22,14 @@ class GlanceTimelineRow extends StatelessWidget {
   final String time;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _activeCardBg = Color(0xFFE4F1FE);
   static const double _railWidth = 28;
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final cardColor = isActive ? colors.progressTrack : colors.surface;
+    final cardBorder = isActive ? colors.progressTrack : colors.border;
+
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,7 +44,7 @@ class GlanceTimelineRow extends StatelessWidget {
                     child: Container(
                       width: 1.5,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: _primary.withValues(alpha: 0.25),
+                      color: colors.primary.withValues(alpha: 0.25),
                     ),
                   ),
               ],
@@ -59,12 +62,9 @@ class GlanceTimelineRow extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: isActive ? _activeCardBg : Colors.white,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isActive ? _activeCardBg : const Color(0xFFEEF4F2),
-                        width: 0.5,
-                      ),
+                      border: Border.all(color: cardBorder, width: 0.5),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,8 +75,8 @@ class GlanceTimelineRow extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 title,
-                                style: const TextStyle(
-                                  color: _primary,
+                                style: TextStyle(
+                                  color: colors.textPrimary,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 14,
                                 ),
@@ -85,8 +85,8 @@ class GlanceTimelineRow extends StatelessWidget {
                             if (weekday.isNotEmpty)
                               Text(
                                 weekday,
-                                style: const TextStyle(
-                                  color: Color(0xFF9AA5B5),
+                                style: TextStyle(
+                                  color: colors.textSecondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w400,
                                 ),
@@ -100,8 +100,8 @@ class GlanceTimelineRow extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   assignment,
-                                  style: const TextStyle(
-                                    color: Color(0xFF9AA5B5),
+                                  style: TextStyle(
+                                    color: colors.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -109,8 +109,8 @@ class GlanceTimelineRow extends StatelessWidget {
                               if (time.isNotEmpty)
                                 Text(
                                   time,
-                                  style: const TextStyle(
-                                    color: Color(0xFF9AA5B5),
+                                  style: TextStyle(
+                                    color: colors.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -135,15 +135,14 @@ class GlanceTimelineDot extends StatelessWidget {
 
   final bool filled;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     if (filled) {
       return Container(
         width: 12,
         height: 12,
-        decoration: const BoxDecoration(color: _primary, shape: BoxShape.circle),
+        decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
       );
     }
     return Container(
@@ -151,8 +150,8 @@ class GlanceTimelineDot extends StatelessWidget {
       height: 12,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: _primary, width: 1.5),
-        color: Colors.white,
+        border: Border.all(color: colors.primary, width: 1.5),
+        color: colors.scaffoldBackground,
       ),
     );
   }

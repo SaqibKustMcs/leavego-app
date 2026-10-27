@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 
 /// Main shell bottom navigation (Homepage, Projects, My Leave Requests, Notifications).
@@ -16,21 +17,20 @@ class AppBottomNavBar extends StatelessWidget {
   static const String iconLeave = 'assets/images/bottombar_leave.webp';
   static const String iconNotifications = 'assets/images/notifications-outline.webp';
 
-  static const Color _inactive = Color(0xFF9E9E9E);
-
   final int currentIndex;
   final ValueChanged<int> onTap;
   final int notificationBadgeCount;
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.bottomNavBackground,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: colors.shadow,
             blurRadius: 16,
             offset: const Offset(0, -4),
           ),
@@ -95,7 +95,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppTheme.navy : AppBottomNavBar._inactive;
+    final colors = AppColors.of(context);
+    final color = selected ? colors.bottomNavSelected : colors.bottomNavUnselected;
     final iconAsset = selected && activeAsset != null ? activeAsset! : asset;
 
     return Expanded(
@@ -124,9 +125,9 @@ class _NavItem extends StatelessWidget {
                           constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           decoration: BoxDecoration(
-                            color: AppTheme.navy,
+                            color: colors.bottomNavSelected,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: Colors.white, width: 1.5),
+                            border: Border.all(color: colors.surface, width: 1.5),
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -160,7 +161,7 @@ class _NavItem extends StatelessWidget {
                   height: 3,
                   width: selected ? 36 : 0,
                   decoration: BoxDecoration(
-                    color: AppTheme.navy,
+                    color: colors.bottomNavSelected,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),

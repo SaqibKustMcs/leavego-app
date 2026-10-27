@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/task_detail_response.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 
@@ -16,9 +16,6 @@ class TaskActivityLogScreen extends StatefulWidget {
 }
 
 class _TaskActivityLogScreenState extends State<TaskActivityLogScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
-
   late final AppController _appController;
   late Future<TaskDetailData?> _future;
 
@@ -77,22 +74,24 @@ class _TaskActivityLogScreenState extends State<TaskActivityLogScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           'Activity log',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
         ),
+        centerTitle: false,
       ),
       body: FutureBuilder<TaskDetailData?>(
         future: _future,
@@ -115,10 +114,10 @@ class _TaskActivityLogScreenState extends State<TaskActivityLogScreen> {
 
           final logs = _sortedLogs(snapshot.data?.activityLogs ?? const []);
           if (logs.isEmpty) {
-            return const Center(
+            return Center(
               child: Text(
                 'No activity logs found.',
-                style: TextStyle(color: _muted, fontSize: 14),
+                style: TextStyle(color: colors.textSecondary, fontSize: 14),
               ),
             );
           }
@@ -153,18 +152,16 @@ class _ActivityLogEntryCard extends StatelessWidget {
   final String userName;
   final String dateLabel;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,19 +172,19 @@ class _ActivityLogEntryCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
-                    color: _primary,
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 dateLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: _muted,
+                  color: colors.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -196,9 +193,9 @@ class _ActivityLogEntryCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'By $userName',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
-              color: _muted,
+              color: colors.textSecondary,
               fontWeight: FontWeight.w400,
             ),
           ),

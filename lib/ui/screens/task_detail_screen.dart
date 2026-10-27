@@ -6,7 +6,7 @@ import 'package:leavego_app/models/task_detail_response.dart';
 import 'package:leavego_app/models/tasks_response.dart';
 import 'package:leavego_app/ui/screens/edit_task_screen.dart';
 import 'package:leavego_app/ui/screens/task_activity_log_screen.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/ui/widgets/app_scroll_collapse_fab.dart';
@@ -31,8 +31,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   static const String _iconDownload = 'assets/images/bx-download.webp';
   static const String _iconGallery = 'assets/images/images-galary.webp';
   static const String _iconPriorityFlag = 'assets/images/priority_flag.webp';
-  static const Color _primary = Color(0xFF173559);
-
   late final AppController _appController;
   late final ScrollCollapseFabController _fabScrollController;
   late Future<TaskDetailData?> _future;
@@ -82,9 +80,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   String _preferredStatusForUser(TaskItem task, {required bool isAssignee}) {
-    if (isAssignee &&
-        task.myAssignment != null &&
-        task.myAssignment!.status.trim().isNotEmpty) {
+    if (isAssignee && task.myAssignment != null && task.myAssignment!.status.trim().isNotEmpty) {
       return task.myAssignment!.status;
     }
     return task.status;
@@ -144,9 +140,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     }
 
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open attachment')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open attachment')));
     }
   }
 
@@ -154,10 +150,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     final toSubmit = (_selectedStatus ?? fallbackStatus).trim();
     if (toSubmit.isEmpty) return;
 
-    final response = await _appController.updateTaskStatus(
-      taskId: widget.taskId,
-      status: toSubmit,
-    );
+    final response = await _appController.updateTaskStatus(taskId: widget.taskId, status: toSubmit);
 
     if (!mounted) return;
 
@@ -181,159 +174,23 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   Future<void> _showAddCommentSheet() async {
-    final controller = TextEditingController();
-    var errorText = '';
-    var isSubmitting = false;
-
+    final sheetColors = AppColors.of(context);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Color(0xffFCFFFF),
-      shape: const RoundedRectangleBorder(
-        side: BorderSide(width: 0.5, color: Color(0xffEEEEEE)),
-
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      backgroundColor: sheetColors.scaffoldBackground,
+      barrierColor: sheetColors.overlayScrim,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(width: 0.5, color: sheetColors.borderStrong),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            Future<void> submit() async {
-              final comment = controller.text.trim();
-              if (comment.isEmpty) {
-                setModalState(() => errorText = 'Please enter a comment');
-                return;
-              }
-
-              setModalState(() {
-                errorText = '';
-                isSubmitting = true;
-              });
-
-              final response = await _appController.addTaskComment(
-                taskId: widget.taskId,
-                comment: comment,
-              );
-
-              if (!mounted) return;
-
-              setModalState(() => isSubmitting = false);
-
-              if (response != null) {
-                if (context.mounted) {
-                  Navigator.of(context).pop();
-                }
-                ScaffoldMessenger.of(this.context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      response.message.isNotEmpty ? response.message : 'Comment added successfully',
-                    ),
-                  ),
-                );
-                _reloadDetail();
-                return;
-              }
-
-              final message = _appController.addTaskCommentError ?? 'Failed to add comment';
-              setModalState(() => errorText = message);
-            }
-
-            return Padding(
-              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Container(
-                      width: 42,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD7DEEA),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Add Comment',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: _primary,
-                            fontSize: 18,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Share a quick progress update or note for this task.',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: const Color(0xFF747D7A),
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        TextField(
-                          controller: controller,
-                          maxLines: 4,
-                          decoration: InputDecoration(
-                            hintText: 'Comment',
-                            errorText: errorText.isEmpty ? null : errorText,
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Color(0xFFEEF4F2), width: 0.5),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Color(0xFFEEF4F2), width: 0.5),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: _primary, width: 1),
-                            ),
-                          ),
-                          onChanged: (_) {
-                            if (errorText.isNotEmpty) {
-                              setModalState(() => errorText = '');
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          height: 54,
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: isSubmitting ? null : submit,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _primary,
-                              foregroundColor: Colors.white,
-                              disabledBackgroundColor: _primary.withValues(alpha: 0.45),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              elevation: 0,
-                            ),
-                            child: isSubmitting
-                                ? const AppButtonLoader(size: 22)
-                                : const Text(
-                                    'Post Comment',
-                                    style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      builder: (sheetContext) => _AddTaskCommentSheet(
+        taskId: widget.taskId,
+        onPosted: () {
+          if (!mounted) return;
+          _reloadDetail();
+        },
+      ),
     );
   }
 
@@ -378,36 +235,51 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     return _toLabel(priority);
   }
 
-  Color _priorityColor(String priority) {
+  Color _priorityColor(AppColors colors, String priority) {
     switch (priority.trim().toLowerCase()) {
       case 'critical':
       case 'urgent':
       case 'high':
-        return const Color(0xFFFF2222);
-      case 'medium':
-      case 'low':
-      case 'normal':
-        return const Color(0xFF2B68B1);
+        return colors.priorityHigh;
       default:
-        return const Color(0xFF2B68B1);
+        return colors.priorityNormal;
     }
   }
 
-  ({Color background, Color foreground}) _statusChipStyle(String status) {
+  ({Color background, Color foreground}) _statusChipStyle(AppColors colors, String status) {
     switch (status.trim().toLowerCase()) {
       case 'completed':
-        return (background: const Color(0xFFD9FCF0), foreground: const Color(0xFF1B5E20));
+        return (
+          background: colors.statusApprovedBackground,
+          foreground: colors.statusApprovedForeground,
+        );
       case 'in_progress':
-        return (background: const Color(0xFFE4F1FE), foreground: _primary);
+        return (
+          background: colors.statusInProgressBackground,
+          foreground: colors.statusInProgressForeground,
+        );
       case 'assigned':
-        return (background: const Color(0xFFEDE7F6), foreground: _primary);
+        return (
+          background: colors.statusAssignedBackground,
+          foreground: colors.statusAssignedForeground,
+        );
+      case 'cancelled':
+        return (background: colors.errorSurface, foreground: colors.error);
       default:
-        return (background: const Color(0xFFEEF2F6), foreground: _primary);
+        return (background: colors.surfaceVariant, foreground: colors.textSecondary);
     }
   }
 
   String _formatChipDate(String? dateRaw) {
     return TaskDateTimeFormat.formatDate(dateRaw);
+  }
+
+  Widget _tintedAssetIcon(BuildContext context, String asset, Color color, {double size = 16}) {
+    final image = Image.asset(asset, width: size, height: size, fit: BoxFit.contain);
+    if (Theme.of(context).brightness == Brightness.dark) {
+      return ColorFiltered(colorFilter: ColorFilter.mode(color, BlendMode.srcIn), child: image);
+    }
+    return Image.asset(asset, width: size, height: size, fit: BoxFit.contain, color: color);
   }
 
   String _formatTimelineDate(String? dateRaw, String? timeRaw) {
@@ -472,16 +344,18 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final role = (_appController.meData?.role ?? '').trim().toLowerCase();
     final canEditTask = role == 'hod' || role == 'hr';
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       floatingActionButton: ListenableBuilder(
         listenable: _fabScrollController,
         builder: (context, _) => AppScrollCollapseFab(
           label: 'Add Comment',
           collapsed: _fabScrollController.collapsed,
           onPressed: _showAddCommentSheet,
+          backgroundColor: colors.fabBackground,
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -489,418 +363,602 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
         child: AppFabScrollListener(
           controller: _fabScrollController,
           child: FutureBuilder<TaskDetailData?>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const AppLoader();
-            }
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const AppLoader();
+              }
 
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      snapshot.error.toString().replaceFirst('Exception: ', ''),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+                    ),
+                  ),
+                );
+              }
+
+              final detail = snapshot.data;
+              if (detail == null) {
+                return Center(
                   child: Text(
-                    snapshot.error.toString().replaceFirst('Exception: ', ''),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.error),
+                    'Task detail not found.',
+                    style: TextStyle(color: colors.textSecondary),
                   ),
-                ),
-              );
-            }
+                );
+              }
 
-            final detail = snapshot.data;
-            if (detail == null) {
-              return const Center(child: Text('Task detail not found.'));
-            }
+              final task = detail.task;
+              final meId = _appController.meData?.id;
+              final isCreator = meId != null && (task.assignedBy ?? '') == meId.toString();
+              final isAssignee = meId != null && task.isAssignedToUserId(meId);
+              final hasMultipleAssignees = task.assignments.length > 1;
 
-            final task = detail.task;
-            final meId = _appController.meData?.id;
-            final isCreator = meId != null && (task.assignedBy ?? '') == meId.toString();
-            final isAssignee = meId != null && task.isAssignedToUserId(meId);
-            final hasMultipleAssignees = task.assignments.length > 1;
+              // Creator updates overall task status; assignees update their assignment via /status.
+              final statusOptions = isCreator
+                  ? _creatorStatusOptions
+                  : (isAssignee ? _assigneeStatusOptions : const <String>[]);
 
-            // Creator updates overall task status; assignees update their assignment via /status.
-            final statusOptions = isCreator
-                ? _creatorStatusOptions
-                : (isAssignee ? _assigneeStatusOptions : const <String>[]);
+              final preferredStatus = _preferredStatusForUser(task, isAssignee: isAssignee);
+              final effectiveStatus = _selectedStatus ?? preferredStatus;
 
-            final preferredStatus = _preferredStatusForUser(task, isAssignee: isAssignee);
-            final effectiveStatus = _selectedStatus ?? preferredStatus;
+              final statusStyle = _statusChipStyle(colors, task.status);
+              final priorityColor = _priorityColor(colors, task.priority);
+              final chipDate = _formatChipDate(task.completionDate ?? task.dueDate);
 
-            final statusStyle = _statusChipStyle(task.status);
-            final priorityColor = _priorityColor(task.priority);
-            final chipDate = _formatChipDate(task.completionDate ?? task.dueDate);
-
-            return ListView(
-              addAutomaticKeepAlives: true,
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 96),
-              children: [
-                Row(
-                  children: [
-                    const AppBackButton(color: _primary),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        'Task Detail',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.black,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                    if (canEditTask)
-                      IconButton(
-                        onPressed: () async {
-                          final updated = await Navigator.of(context).push<bool>(
-                            MaterialPageRoute(builder: (_) => EditTaskScreen(task: task)),
-                          );
-                          if (updated == true) {
-                            _reloadDetail();
-                          }
-                        },
-                        icon: const Icon(Icons.edit_outlined, color: _primary),
-                        tooltip: 'Edit task',
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  task.title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: _primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 22,
-                    height: 1.25,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _MetaChip(
-                      border: const Color(0xFF6E6E6E),
-
-                      label: _toLabel(task.status),
-                      background: statusStyle.background,
-                      foreground: statusStyle.foreground,
-                      leading: Icon(
-                        task.status.toLowerCase() == 'completed'
-                            ? Icons.check_circle_outline
-                            : Icons.radio_button_unchecked,
-                        size: 16,
-                        color: statusStyle.foreground,
-                      ),
-                    ),
-                    _MetaChip(
-                      label: chipDate,
-                      background: Colors.white,
-                      foreground: _primary,
-                      border: const Color(0xFF6E6E6E),
-                      leading: Image.asset(
-                        _iconDueDate,
-                        width: 16,
-                        height: 16,
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    _MetaChip(
-                      label: _priorityLabel(task.priority),
-                      background: Color(0xffFEFFFF),
-                      foreground: priorityColor,
-                      border: const Color(0xFF6E6E6E),
-                      leading: ColorFiltered(
-                        colorFilter: ColorFilter.mode(priorityColor, BlendMode.srcIn),
-                        child: Image.asset(
-                          _iconPriorityFlag,
-                          width: 16,
-                          height: 16,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                // _DetailSection(
-                //   title: 'Supporting Task',
-                //   child: Column(
-                //     crossAxisAlignment: CrossAxisAlignment.start,
-                //     children: [
-                //       Text(
-                //         'Create a support request for this task when you need help from another team member.',
-                //         style: theme.textTheme.bodySmall?.copyWith(
-                //           color: const Color(0xFF6A778B),
-                //           height: 1.4,
-                //         ),
-                //       ),
-                //       const SizedBox(height: 12),
-                //       if (canCreateSupportingTask) ...[
-                //         OutlinedButton.icon(
-                //           onPressed: () async {
-                //             final created = await Navigator.of(context).push<bool>(
-                //               MaterialPageRoute(
-                //                 builder: (_) => CreateSupportingTaskScreen(task: task),
-                //               ),
-                //             );
-                //             if (created == true) {
-                //               _reloadDetail();
-                //             }
-                //           },
-                //           icon: const Icon(Icons.support_agent_rounded),
-                //           label: const Text('Create Supporting Task'),
-                //         ),
-                //         const SizedBox(height: 10),
-                //       ] else
-                //         Text(
-                //           'Only the assigned user can create a supporting task for this item.',
-                //           style: theme.textTheme.bodySmall?.copyWith(
-                //             color: const Color(0xFF6A778B),
-                //             fontWeight: FontWeight.w600,
-                //           ),
-                //         ),
-                //       OutlinedButton.icon(
-                //         onPressed: () {
-                //           Navigator.of(
-                //             context,
-                //           ).push(MaterialPageRoute(builder: (_) => const SupportingTasksScreen()));
-                //         },
-                //         icon: const Icon(Icons.list_alt_rounded),
-                //         label: const Text('View Supporting Tasks'),
-                //       ),
-                //     ],
-                //   ),
-                // ),
-                // const SizedBox(height: 12),
-                _InfoCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              return ListView(
+                addAutomaticKeepAlives: true,
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 96),
+                children: [
+                  Row(
                     children: [
-                      _DetailRow(
-                        iconAsset: _iconAssignedBy,
-                        label: 'Task Assign by:',
-                        value: task.creator?.name ?? '-',
-                      ),
-                      const SizedBox(height: 14),
-                      if (hasMultipleAssignees) ...[
-                        Row(
-                          children: [
-                            Image.asset(_iconAssignedTo, width: 18, height: 18, fit: BoxFit.contain),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Assigned users',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: _primary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        ...task.assignments.map(
-                          (assignment) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: _AssignmentAssigneeRow(
-                              assignment: assignment,
-                              isCurrentUser: meId != null && assignment.userId == meId,
-                              toLabel: _toLabel,
-                              statusStyle: _statusChipStyle,
-                            ),
+                      AppBackButton(color: colors.primary),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'Task Detail',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: colors.appBarForeground,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
                           ),
                         ),
-                      ] else
-                        _DetailRow(
-                          iconAsset: _iconAssignedTo,
-                          label: 'Task Assign to:',
-                          value: _assigneeDisplayName(task),
+                      ),
+                      if (canEditTask)
+                        IconButton(
+                          onPressed: () async {
+                            final updated = await Navigator.of(context).push<bool>(
+                              MaterialPageRoute(builder: (_) => EditTaskScreen(task: task)),
+                            );
+                            if (updated == true) {
+                              _reloadDetail();
+                            }
+                          },
+                          icon: Icon(Icons.edit_outlined, color: colors.primary),
+                          tooltip: 'Edit task',
                         ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                _InfoCard(
-                  child: Column(
+                  const SizedBox(height: 16),
+                  Text(
+                    task.title,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 22,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
                     children: [
-                      _DetailRow(
-                        iconAsset: _iconStartDate,
-                        label: 'Start Date & Time',
-                        value: _formatTimelineDate(task.startDate, task.startTime),
+                      _MetaChip(
+                        border: colors.border,
+                        label: _toLabel(task.status),
+                        background: statusStyle.background,
+                        foreground: statusStyle.foreground,
+                        leading: Icon(
+                          task.status.toLowerCase() == 'completed'
+                              ? Icons.check_circle_outline
+                              : Icons.radio_button_unchecked,
+                          size: 16,
+                          color: statusStyle.foreground,
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      _DetailRow(
-                        iconAsset: _iconDueDate,
-                        label: 'Due Date & Time',
-                        value: _formatTimelineDate(task.dueDate, task.dueTime),
+                      _MetaChip(
+                        label: chipDate,
+                        background: colors.surface,
+                        foreground: colors.textPrimary,
+                        border: colors.border,
+                        leading: _tintedAssetIcon(context, _iconDueDate, colors.iconMuted),
                       ),
-                      const SizedBox(height: 14),
-                      _DetailRow(
-                        iconAsset: _iconDueDate,
-                        label: 'Completion Date',
-                        value: task.completionDate == null
-                            ? '-'
-                            : _formatTimelineDate(task.completionDate, null),
+                      _MetaChip(
+                        label: _priorityLabel(task.priority),
+                        background: colors.surface,
+                        foreground: priorityColor,
+                        border: colors.border,
+                        leading: ColorFiltered(
+                          colorFilter: ColorFilter.mode(priorityColor, BlendMode.srcIn),
+                          child: Image.asset(
+                            _iconPriorityFlag,
+                            width: 16,
+                            height: 16,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                if (statusOptions.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  // _DetailSection(
+                  //   title: 'Supporting Task',
+                  //   child: Column(
+                  //     crossAxisAlignment: CrossAxisAlignment.start,
+                  //     children: [
+                  //       Text(
+                  //         'Create a support request for this task when you need help from another team member.',
+                  //         style: theme.textTheme.bodySmall?.copyWith(
+                  //           color: const Color(0xFF6A778B),
+                  //           height: 1.4,
+                  //         ),
+                  //       ),
+                  //       const SizedBox(height: 12),
+                  //       if (canCreateSupportingTask) ...[
+                  //         OutlinedButton.icon(
+                  //           onPressed: () async {
+                  //             final created = await Navigator.of(context).push<bool>(
+                  //               MaterialPageRoute(
+                  //                 builder: (_) => CreateSupportingTaskScreen(task: task),
+                  //               ),
+                  //             );
+                  //             if (created == true) {
+                  //               _reloadDetail();
+                  //             }
+                  //           },
+                  //           icon: const Icon(Icons.support_agent_rounded),
+                  //           label: const Text('Create Supporting Task'),
+                  //         ),
+                  //         const SizedBox(height: 10),
+                  //       ] else
+                  //         Text(
+                  //           'Only the assigned user can create a supporting task for this item.',
+                  //           style: theme.textTheme.bodySmall?.copyWith(
+                  //             color: const Color(0xFF6A778B),
+                  //             fontWeight: FontWeight.w600,
+                  //           ),
+                  //         ),
+                  //       OutlinedButton.icon(
+                  //         onPressed: () {
+                  //           Navigator.of(
+                  //             context,
+                  //           ).push(MaterialPageRoute(builder: (_) => const SupportingTasksScreen()));
+                  //         },
+                  //         icon: const Icon(Icons.list_alt_rounded),
+                  //         label: const Text('View Supporting Tasks'),
+                  //       ),
+                  //     ],
+                  //   ),
+                  // ),
+                  // const SizedBox(height: 12),
+                  _InfoCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _DetailRow(
+                          iconAsset: _iconAssignedBy,
+                          label: 'Task Assign by:',
+                          value: task.creator?.name ?? '-',
+                        ),
+                        const SizedBox(height: 14),
+                        if (hasMultipleAssignees) ...[
+                          Row(
+                            children: [
+                              _tintedAssetIcon(
+                                context,
+                                _iconAssignedTo,
+                                colors.iconMuted,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Assigned users',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          ...task.assignments.map(
+                            (assignment) => Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: _AssignmentAssigneeRow(
+                                assignment: assignment,
+                                isCurrentUser: meId != null && assignment.userId == meId,
+                                toLabel: _toLabel,
+                                statusStyle: _statusChipStyle,
+                              ),
+                            ),
+                          ),
+                        ] else
+                          _DetailRow(
+                            iconAsset: _iconAssignedTo,
+                            label: 'Task Assign to:',
+                            value: _assigneeDisplayName(task),
+                          ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   _InfoCard(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (isAssignee && hasMultipleAssignees)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(
-                              'Update your assignment status',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: const Color(0xFF6A778B),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        DropdownButtonFormField<String>(
-                          key: ValueKey<String>('status-$effectiveStatus-${task.updatedAt}'),
-                          initialValue: statusOptions.contains(effectiveStatus)
-                              ? effectiveStatus
-                              : statusOptions.first,
-                          items: statusOptions
-                              .map(
-                                (status) => DropdownMenuItem<String>(
-                                  value: status,
-                                  child: Text(_toLabel(status)),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) => setState(() => _selectedStatus = value),
-                          decoration: InputDecoration(
-                            labelText: isAssignee ? 'Your status' : 'Update status',
-                          ),
+                        _DetailRow(
+                          iconAsset: _iconStartDate,
+                          label: 'Start Date & Time',
+                          value: _formatTimelineDate(task.startDate, task.startTime),
                         ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          height: 48,
-                          child: FilledButton(
-                            onPressed:
-                                _appController.updateTaskStatusLoading ||
-                                    !statusOptions.contains(effectiveStatus)
-                                ? null
-                                : () => _updateStatus(effectiveStatus),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _primary,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                            child: _appController.updateTaskStatusLoading
-                                ? const AppButtonLoader(color: Colors.white, size: 22)
-                                : const Text('Update Status'),
-                          ),
+                        const SizedBox(height: 14),
+                        _DetailRow(
+                          iconAsset: _iconDueDate,
+                          label: 'Due Date & Time',
+                          value: _formatTimelineDate(task.dueDate, task.dueTime),
+                        ),
+                        const SizedBox(height: 14),
+                        _DetailRow(
+                          iconAsset: _iconDueDate,
+                          label: 'Completion Date',
+                          value: task.completionDate == null
+                              ? '-'
+                              : _formatTimelineDate(task.completionDate, null),
                         ),
                       ],
                     ),
                   ),
-                ],
-                const SizedBox(height: 20),
-                const _SectionHeading(title: 'Attachments'),
-                const SizedBox(height: 10),
-                if (detail.attachments.isEmpty)
-                  const Text(
-                    'No attachments found.',
-                    style: TextStyle(color: Color(0xFF6A778B), fontSize: 14),
-                  )
-                else
-                  ...detail.attachments.map(
-                    (attachment) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _AttachmentCard(
-                        attachment: attachment,
-                        galleryIcon: _iconGallery,
-                        downloadIcon: _iconDownload,
-                        onDownload: () => _openAttachment(attachment),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 20),
-                const _SectionHeading(title: 'Details'),
-                const SizedBox(height: 10),
-                _InfoCard(
-                  child: Text(
-                    task.description.isEmpty ? '-' : task.description,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFF6A778B),
-                      height: 1.5,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const _SectionHeading(title: 'Comments'),
-                const SizedBox(height: 10),
-                if (detail.comments.isEmpty)
-                  const Text(
-                    'No comments yet.',
-                    style: TextStyle(color: Color(0xFF6A778B), fontSize: 14),
-                  )
-                else
-                  ...detail.comments.map(
-                    (comment) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _CommentCard(comment: comment, formatDate: _formatDate),
-                    ),
-                  ),
-                const SizedBox(height: 20),
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => TaskActivityLogScreen(taskId: widget.taskId),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
-                      ),
-                      child: Row(
+                  if (statusOptions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _InfoCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            'Activity log',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: _primary,
-                              fontSize: 16,
-                            ),
-                          ),
-                          const Spacer(),
-                          if (detail.activityLogs.isNotEmpty)
-                            Text(
-                              '${detail.activityLogs.length}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: const Color(0xFF6A778B),
-                                fontWeight: FontWeight.w600,
+                          if (isAssignee && hasMultipleAssignees)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Text(
+                                'Update your assignment status',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colors.textSecondary,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                          const SizedBox(width: 4),
-                          const Icon(Icons.chevron_right_rounded, color: _primary),
+                          DropdownButtonFormField<String>(
+                            key: ValueKey<String>('status-$effectiveStatus-${task.updatedAt}'),
+                            initialValue: statusOptions.contains(effectiveStatus)
+                                ? effectiveStatus
+                                : statusOptions.first,
+                            dropdownColor: colors.surface,
+                            style: TextStyle(color: colors.textPrimary, fontSize: 14),
+                            items: statusOptions
+                                .map(
+                                  (status) => DropdownMenuItem<String>(
+                                    value: status,
+                                    child: Text(
+                                      _toLabel(status),
+                                      style: TextStyle(color: colors.textPrimary),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) => setState(() => _selectedStatus = value),
+                            decoration: InputDecoration(
+                              labelText: isAssignee ? 'Your status' : 'Update status',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 48,
+                            child: FilledButton(
+                              onPressed:
+                                  _appController.updateTaskStatusLoading ||
+                                      !statusOptions.contains(effectiveStatus)
+                                  ? null
+                                  : () => _updateStatus(effectiveStatus),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: colors.primary,
+                                foregroundColor: colors.textOnPrimary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              child: _appController.updateTaskStatusLoading
+                                  ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
+                                  : const Text('Update Status'),
+                            ),
+                          ),
                         ],
                       ),
                     ),
+                  ],
+                  const SizedBox(height: 20),
+                  _SectionHeading(title: 'Attachments'),
+                  const SizedBox(height: 10),
+                  if (detail.attachments.isEmpty)
+                    Text(
+                      'No attachments found.',
+                      style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                    )
+                  else
+                    ...detail.attachments.map(
+                      (attachment) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _AttachmentCard(
+                          attachment: attachment,
+                          galleryIcon: "assets/images/image-multiple-outline.webp",
+                          downloadIcon: _iconDownload,
+                          onDownload: () => _openAttachment(attachment),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  _SectionHeading(title: 'Details'),
+                  const SizedBox(height: 10),
+                  _InfoCard(
+                    child: Text(
+                      task.description.isEmpty ? '-' : task.description,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                        height: 1.5,
+                        fontSize: 14,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            );
-          },
+                  const SizedBox(height: 20),
+                  _SectionHeading(title: 'Comments'),
+                  const SizedBox(height: 10),
+                  if (detail.comments.isEmpty)
+                    Text(
+                      'No comments yet.',
+                      style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                    )
+                  else
+                    ...detail.comments.map(
+                      (comment) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _CommentCard(comment: comment, formatDate: _formatDate),
+                      ),
+                    ),
+                  const SizedBox(height: 20),
+                  Material(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => TaskActivityLogScreen(taskId: widget.taskId),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: colors.border, width: 0.5),
+                        ),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Activity log',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: colors.textPrimary,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (detail.activityLogs.isNotEmpty)
+                              Text(
+                                '${detail.activityLogs.length}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            const SizedBox(width: 4),
+                            Icon(Icons.chevron_right_rounded, color: colors.primary),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _AddTaskCommentSheet extends StatefulWidget {
+  const _AddTaskCommentSheet({required this.taskId, required this.onPosted});
+
+  final String taskId;
+  final VoidCallback onPosted;
+
+  @override
+  State<_AddTaskCommentSheet> createState() => _AddTaskCommentSheetState();
+}
+
+class _AddTaskCommentSheetState extends State<_AddTaskCommentSheet> {
+  late final AppController _appController;
+  late final TextEditingController _controller;
+  String _errorText = '';
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _appController = Get.find<AppController>();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _commentDecoration(AppColors colors, ThemeData theme) {
+    final radius = BorderRadius.circular(8);
+    final border = BorderSide(color: colors.inputBorder, width: 0.5);
+    final focused = BorderSide(color: colors.inputBorderFocused, width: 1);
+    final error = BorderSide(color: theme.colorScheme.error, width: 1);
+
+    return InputDecoration(
+      hintText: 'Comment',
+      hintStyle: TextStyle(color: colors.textHint, fontWeight: FontWeight.w400),
+      errorText: _errorText.isEmpty ? null : _errorText,
+      filled: true,
+      fillColor: colors.inputFill,
+      border: OutlineInputBorder(borderRadius: radius, borderSide: border),
+      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: border),
+      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: focused),
+      errorBorder: OutlineInputBorder(borderRadius: radius, borderSide: error),
+      focusedErrorBorder: OutlineInputBorder(borderRadius: radius, borderSide: error),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    );
+  }
+
+  Future<void> _submit() async {
+    final comment = _controller.text.trim();
+    if (comment.isEmpty) {
+      setState(() => _errorText = 'Please enter a comment');
+      return;
+    }
+
+    setState(() {
+      _errorText = '';
+      _isSubmitting = true;
+    });
+
+    final response = await _appController.addTaskComment(taskId: widget.taskId, comment: comment);
+
+    if (!mounted) return;
+
+    setState(() => _isSubmitting = false);
+
+    if (response != null) {
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            response.message.isNotEmpty ? response.message : 'Comment added successfully',
+          ),
+        ),
+      );
+      widget.onPosted();
+      return;
+    }
+
+    setState(() {
+      _errorText = _appController.addTaskCommentError ?? 'Failed to add comment';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+
+    return Material(
+      color: colors.scaffoldBackground,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + bottomInset + safeBottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.divider,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Add Comment',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.textPrimary,
+                fontSize: 18,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Share a quick progress update or note for this task.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w500,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _controller,
+              maxLines: 4,
+              minLines: 3,
+              style: TextStyle(color: colors.textPrimary, fontSize: 15, height: 1.4),
+              cursorColor: colors.primary,
+              decoration: _commentDecoration(colors, theme),
+              onChanged: (_) {
+                if (_errorText.isNotEmpty) {
+                  setState(() => _errorText = '');
+                }
+              },
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 54,
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _isSubmitting ? null : _submit,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.textOnPrimary,
+                  disabledBackgroundColor: colors.primary.withValues(alpha: 0.45),
+                  disabledForegroundColor: colors.textOnPrimary.withValues(alpha: 0.7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  elevation: 0,
+                ),
+                child: _isSubmitting
+                    ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
+                    : const Text(
+                        'Post Comment',
+                        style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
+                      ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -912,15 +970,16 @@ class _SectionHeading extends StatelessWidget {
 
   final String title;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Text(
       title,
-      style: Theme.of(
-        context,
-      ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: _primary, fontSize: 16),
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: colors.textPrimary,
+        fontSize: 16,
+      ),
     );
   }
 }
@@ -932,13 +991,14 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: child,
     );
@@ -975,7 +1035,7 @@ class _MetaChip extends StatelessWidget {
           if (leading != null) ...[leading!, const SizedBox(width: 6)],
           Text(
             label,
-            style: TextStyle(color: Color(0xff6E6E6E), fontWeight: FontWeight.w500, fontSize: 14),
+            style: TextStyle(color: foreground, fontWeight: FontWeight.w500, fontSize: 14),
           ),
         ],
       ),
@@ -994,25 +1054,23 @@ class _AssignmentAssigneeRow extends StatelessWidget {
   final TaskAssignmentItem assignment;
   final bool isCurrentUser;
   final String Function(String) toLabel;
-  final ({Color background, Color foreground}) Function(String) statusStyle;
-
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6E778B);
+  final ({Color background, Color foreground}) Function(AppColors, String) statusStyle;
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final name = assignment.user?.name.isNotEmpty == true
         ? assignment.user!.name
         : 'User #${assignment.userId}';
-    final chip = statusStyle(assignment.status);
+    final chip = statusStyle(colors, assignment.status);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isCurrentUser ? const Color(0xFFF0F7FF) : const Color(0xFFFAFBFC),
+        color: isCurrentUser ? colors.chipBackground : colors.surfaceVariant,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isCurrentUser ? const Color(0xFFB8D4F0) : const Color(0xFFEEF4F2),
+          color: isCurrentUser ? colors.primary.withValues(alpha: 0.35) : colors.border,
           width: 0.5,
         ),
       ),
@@ -1025,15 +1083,19 @@ class _AssignmentAssigneeRow extends StatelessWidget {
                 Text(
                   name,
                   style: TextStyle(
-                    color: _primary,
+                    color: colors.textPrimary,
                     fontWeight: isCurrentUser ? FontWeight.w700 : FontWeight.w600,
                     fontSize: 14,
                   ),
                 ),
                 if (isCurrentUser)
-                  const Text(
+                  Text(
                     'You',
-                    style: TextStyle(color: _muted, fontSize: 11, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      color: colors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
               ],
             ),
@@ -1046,11 +1108,7 @@ class _AssignmentAssigneeRow extends StatelessWidget {
             ),
             child: Text(
               toLabel(assignment.status),
-              style: TextStyle(
-                color: chip.foreground,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
-              ),
+              style: TextStyle(color: chip.foreground, fontWeight: FontWeight.w600, fontSize: 12),
             ),
           ),
         ],
@@ -1066,23 +1124,36 @@ class _DetailRow extends StatelessWidget {
   final String value;
   final String? iconAsset;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6E6E6E);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    Widget? iconWidget;
+    if (iconAsset != null) {
+      final icon = Image.asset(iconAsset!, width: 18, height: 18, fit: BoxFit.contain);
+      iconWidget = isDark
+          ? ColorFiltered(
+              colorFilter: ColorFilter.mode(colors.iconMuted, BlendMode.srcIn),
+              child: icon,
+            )
+          : Image.asset(
+              iconAsset!,
+              width: 18,
+              height: 18,
+              fit: BoxFit.contain,
+              color: colors.iconMuted,
+            );
+    }
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (iconAsset != null) ...[
-          Image.asset(iconAsset!, width: 18, height: 18, fit: BoxFit.contain),
-          const SizedBox(width: 8),
-        ],
+        if (iconWidget != null) ...[iconWidget, const SizedBox(width: 8)],
         Expanded(
           flex: 2,
           child: Text(
             label,
-            style: const TextStyle(color: _primary, fontWeight: FontWeight.w400, fontSize: 16),
+            style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w400, fontSize: 16),
           ),
         ),
         Expanded(
@@ -1090,7 +1161,11 @@ class _DetailRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(color: _muted, fontWeight: FontWeight.w400, fontSize: 14),
+            style: TextStyle(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w400,
+              fontSize: 14,
+            ),
           ),
         ),
       ],
@@ -1111,28 +1186,48 @@ class _AttachmentCard extends StatelessWidget {
   final String downloadIcon;
   final VoidCallback onDownload;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    Widget tintAsset(String asset, {double size = 24}) {
+      final image = Image.asset(
+        "assets/images/image-multiple-outline.webp",
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+      );
+      if (isDark) {
+        return ColorFiltered(
+          colorFilter: ColorFilter.mode(colors.iconMuted, BlendMode.srcIn),
+          child: image,
+        );
+      }
+      return image;
+    }
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Row(
         children: [
-          Image.asset(galleryIcon, width: 28, height: 28, fit: BoxFit.contain),
+          tintAsset(galleryIcon, size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               attachment.fileName,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: _primary),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: colors.textPrimary,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -1141,10 +1236,7 @@ class _AttachmentCard extends StatelessWidget {
             child: InkWell(
               onTap: onDownload,
               borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.all(6),
-                child: Image.asset(downloadIcon, width: 24, height: 24, fit: BoxFit.contain),
-              ),
+              child: Padding(padding: const EdgeInsets.all(6), child: tintAsset(downloadIcon)),
             ),
           ),
         ],
@@ -1161,28 +1253,34 @@ class _CommentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7FAFF),
+        color: colors.chipBackground,
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             comment.user?.name ?? 'User',
-            style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.navy),
+            style: TextStyle(fontWeight: FontWeight.w700, color: colors.textPrimary),
           ),
           const SizedBox(height: 4),
-          Text(comment.comment.isEmpty ? '-' : comment.comment),
+          Text(
+            comment.comment.isEmpty ? '-' : comment.comment,
+            style: theme.textTheme.bodyMedium?.copyWith(color: colors.textPrimary, height: 1.45),
+          ),
           const SizedBox(height: 6),
           Text(
             formatDate(comment.createdAt),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: Color(0xFF6A778B),
+              color: colors.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),

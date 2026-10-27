@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/projects_response.dart';
 import 'package:leavego_app/ui/screens/select_project_members_screen.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/ui/widgets/share_with_row.dart';
@@ -18,9 +18,6 @@ class CreateProjectScreen extends StatefulWidget {
 }
 
 class _CreateProjectScreenState extends State<CreateProjectScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _fieldBorder = Color(0xFFEEF4F2);
-  static const Color _muted = Color(0xFF6A778B);
   static const double _fieldHeight = 54;
   static const double _fieldRadius = 8;
   static const double _fieldBorderWidth = 0.5;
@@ -94,23 +91,29 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     super.dispose();
   }
 
-  InputDecoration _fieldDecoration({String? hint, String? label, Widget? suffixIcon}) {
+  InputDecoration _fieldDecoration(
+    AppColors colors, {
+    String? hint,
+    String? label,
+    Widget? suffixIcon,
+  }) {
     final borderRadius = BorderRadius.circular(_fieldRadius);
-    const border = BorderSide(color: _fieldBorder, width: _fieldBorderWidth);
-    const focusedBorder = BorderSide(color: _primary, width: 1);
+    final border = BorderSide(color: colors.inputBorder, width: _fieldBorderWidth);
+    final focusedBorder = BorderSide(color: colors.inputBorderFocused, width: 1);
+    final labelStyle = TextStyle(
+      color: colors.textSecondary,
+      fontWeight: FontWeight.w500,
+      fontSize: 14,
+    );
 
     return InputDecoration(
       hintText: hint,
       labelText: label,
-      hintStyle: const TextStyle(color: Color(0xFF6E6E6E), fontWeight: FontWeight.w400),
-      labelStyle: const TextStyle(
-        color: Color(0xFF6E6E6E),
-        fontWeight: FontWeight.w500,
-        fontSize: 14,
-      ),
-      floatingLabelStyle: const TextStyle(color: Color(0xFF6E6E6E), fontWeight: FontWeight.w500),
+      hintStyle: TextStyle(color: colors.textHint, fontWeight: FontWeight.w400),
+      labelStyle: labelStyle,
+      floatingLabelStyle: labelStyle,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: colors.inputFill,
       isDense: true,
       suffixIcon: suffixIcon,
       border: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
@@ -125,11 +128,15 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     return SizedBox(height: _fieldHeight, child: child);
   }
 
-  Widget _calendarSuffix({required VoidCallback onPressed}) {
-    return IconButton(
-      onPressed: onPressed,
-      icon: Image.asset(_calendarIcon, width: 22, height: 22, fit: BoxFit.contain),
-    );
+  Widget _calendarSuffix(BuildContext context, AppColors colors, {required VoidCallback onPressed}) {
+    final image = Image.asset(_calendarIcon, width: 22, height: 22, fit: BoxFit.contain);
+    final icon = Theme.of(context).brightness == Brightness.dark
+        ? ColorFiltered(
+            colorFilter: ColorFilter.mode(colors.iconMuted, BlendMode.srcIn),
+            child: image,
+          )
+        : image;
+    return IconButton(onPressed: onPressed, icon: icon);
   }
 
   Future<void> _pickDate({required TextEditingController controller, DateTime? firstDate}) async {
@@ -249,6 +256,8 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(fontSize: 16, color: colors.textPrimary, height: 1.2);
     final users = _appController.users.where((user) => user.isActive).toList();
     final usersLoading = _appController.usersLoading;
     final usersError = _appController.usersError;
@@ -258,20 +267,21 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     final selectedUsers = users.where((u) => _selectedMemberIds.contains(u.id)).toList();
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           _isEditing ? 'Edit Project' : 'Create Project',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
         ),
+        centerTitle: false,
       ),
       body: SafeArea(
         child: Form(
@@ -283,7 +293,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 _isEditing ? 'Update Project' : 'New Project',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w500,
-                  color: _primary,
+                  color: colors.textPrimary,
                   fontSize: 20,
                 ),
               ),
@@ -291,8 +301,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               _singleLineField(
                 child: TextFormField(
                   controller: _nameController,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
-                  decoration: _fieldDecoration(hint: 'Project Name'),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
+                  decoration: _fieldDecoration(colors, hint: 'Project Name'),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Please enter project name';
@@ -306,10 +317,14 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 child: TextFormField(
                   controller: _startDateController,
                   readOnly: true,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
                   decoration: _fieldDecoration(
+                    colors,
                     hint: 'Start Date',
                     suffixIcon: _calendarSuffix(
+                      context,
+                      colors,
                       onPressed: () => _pickDate(controller: _startDateController),
                     ),
                   ),
@@ -327,10 +342,14 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 child: TextFormField(
                   controller: _dueDateController,
                   readOnly: true,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
                   decoration: _fieldDecoration(
+                    colors,
                     hint: 'End Date',
                     suffixIcon: _calendarSuffix(
+                      context,
+                      colors,
                       onPressed: () => _pickDate(
                         controller: _dueDateController,
                         firstDate: _tryParseDate(_startDateController.text.trim()),
@@ -354,15 +373,17 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _selectedStatus,
                   isExpanded: true,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _primary),
-                  decoration: _fieldDecoration(label: 'Status'),
+                  dropdownColor: colors.surface,
+                  icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.primary),
+                  style: fieldStyle,
+                  decoration: _fieldDecoration(colors, label: 'Status'),
                   items: _statuses
                       .map(
                         (status) => DropdownMenuItem<String>(
                           value: status,
                           child: Text(
                             _toLabel(status),
-                            style: const TextStyle(fontSize: 16, color: Color(0xFF6E6E6E)),
+                            style: TextStyle(fontSize: 16, color: colors.textPrimary),
                           ),
                         ),
                       )
@@ -378,14 +399,14 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 'Members',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: _primary,
+                  color: colors.textPrimary,
                   fontSize: 16,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Select users to add',
-                style: theme.textTheme.bodySmall?.copyWith(color: _muted, fontSize: 13),
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 12),
               if (usersError != null)
@@ -394,24 +415,28 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEE),
+                    color: colors.errorSurface,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.border, width: 0.5),
                   ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           usersError,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: const Color(0xFFC62828),
-                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
                         ),
                       ),
-                      TextButton(onPressed: _appController.loadUsers, child: const Text('Retry')),
+                      TextButton(
+                        onPressed: _appController.loadUsers,
+                        style: TextButton.styleFrom(foregroundColor: colors.primary),
+                        child: const Text('Retry'),
+                      ),
                     ],
                   ),
                 ),
               ShareWithRow(
+                label: 'Members',
                 usersLoading: usersLoading,
                 usersAvailable: users.isNotEmpty,
                 selectedUsers: selectedUsers,
@@ -424,16 +449,16 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 child: FilledButton(
                   onPressed: submitting || usersLoading || users.isEmpty ? null : _submit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _primary.withValues(alpha: 0.45),
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.textOnPrimary,
+                    disabledBackgroundColor: colors.primary.withValues(alpha: 0.45),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(_fieldRadius),
                     ),
                     elevation: 0,
                   ),
                   child: submitting
-                      ? const AppButtonLoader(size: 22)
+                      ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                       : Text(
                           _isEditing ? 'Update Project' : 'Create Project',
                           style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16),

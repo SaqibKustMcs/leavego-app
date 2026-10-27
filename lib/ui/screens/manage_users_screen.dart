@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/users_response.dart';
 import 'package:leavego_app/ui/screens/create_employee_screen.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -18,9 +19,6 @@ class ManageUsersScreen extends StatefulWidget {
 }
 
 class _ManageUsersScreenState extends State<ManageUsersScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
-
   late final AppController _appController;
   late final ScrollCollapseFabController _fabScrollController;
   _UserFilter _filter = _UserFilter.all;
@@ -93,35 +91,42 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     final created = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => const CreateEmployeeScreen()));
-    if (created == true) {
-      await _appController.loadEmployees(refresh: true);
-    }
+    if (created != true || !mounted) return;
+    await _appController.loadEmployees(refresh: true);
   }
 
   Future<void> _openEdit(AppUserItem user) async {
     final updated = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => CreateEmployeeScreen(employee: user)));
-    if (updated == true) {
-      await _appController.loadEmployees(refresh: true);
-    }
+    if (updated != true || !mounted) return;
+    await _appController.loadEmployees(refresh: true);
   }
 
   Future<void> _confirmDelete(AppUserItem user) async {
+    final theme = Theme.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (ctx) {
+        final colors = AppColors.of(ctx);
         return AlertDialog(
-          title: const Text('Delete user?'),
-          content: Text('This will remove “${user.name.isEmpty ? user.email : user.name}”.'),
+          backgroundColor: colors.surface,
+          title: Text('Delete user?', style: TextStyle(color: colors.textPrimary)),
+          content: Text(
+            'This will remove “${user.name.isEmpty ? user.email : user.name}”.',
+            style: TextStyle(color: colors.textSecondary, height: 1.4),
+          ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text('Cancel', style: TextStyle(color: colors.primary)),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC62828)),
-              onPressed: () => Navigator.of(context).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: theme.colorScheme.error,
+                foregroundColor: theme.colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(ctx).pop(true),
               child: const Text('Delete'),
             ),
           ],
@@ -156,13 +161,15 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     left = left.clamp(8.0, overlay.size.width - menuWidth - 8);
     final top = anchorBottomRight.dy + 4;
 
+    final colors = AppColors.of(context);
     final action = await showGeneralDialog<String>(
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Dismiss',
-      barrierColor: Colors.transparent,
+      barrierColor: colors.overlayScrim.withValues(alpha: 0.08),
       useRootNavigator: true,
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        final menuColors = AppColors.of(dialogContext);
         final size = MediaQuery.sizeOf(dialogContext);
         return Material(
           type: MaterialType.transparency,
@@ -185,19 +192,14 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                     color: Colors.transparent,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: menuColors.surface,
                         borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: menuColors.border, width: 0.5),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 24,
-                            spreadRadius: -2,
-                            offset: const Offset(0, 10),
+                            color: menuColors.shadow.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            offset: const Offset(0, 8),
                           ),
                         ],
                       ),
@@ -208,14 +210,14 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                           _UserActionMenuItem(
                             label: 'Delete',
                             icon: Icons.delete_outline_rounded,
-                            color: const Color(0xFFE53935),
+                            color: menuColors.error,
                             onTap: () => Navigator.of(dialogContext).pop('delete'),
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                           ),
                           _UserActionMenuItem(
                             label: 'Edit',
                             icon: Icons.edit_outlined,
-                            color: _primary,
+                            color: menuColors.primary,
                             onTap: () => Navigator.of(dialogContext).pop('edit'),
                             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
                           ),
@@ -242,6 +244,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final allUsers = _appController.employees;
     final users = _filteredUsers(allUsers);
     final loading = _appController.employeesLoading;
@@ -252,16 +255,16 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     final inactiveCount = allUsers.where((u) => !u.isActive).length;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           'Manage User',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
@@ -274,6 +277,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
           label: 'Add User',
           collapsed: _fabScrollController.collapsed,
           onPressed: _openCreate,
+          backgroundColor: colors.fabBackground,
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -282,6 +286,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
           controller: _fabScrollController,
           child: RefreshIndicator(
           onRefresh: _onRefresh,
+          color: colors.primary,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -312,6 +317,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                       ),
                       TextButton(
                         onPressed: () => _appController.loadEmployees(refresh: true),
+                        style: TextButton.styleFrom(foregroundColor: colors.primary),
                         child: const Text('Retry'),
                       ),
                     ],
@@ -321,12 +327,13 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colors.border, width: 0.5),
                   ),
                   child: Text(
                     allUsers.isEmpty ? 'No users found.' : 'No users in this filter.',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: _muted),
+                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
                   ),
                 )
               else ...[
@@ -346,8 +353,15 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                     onPressed: _appController.employeesLoadingMore
                         ? null
                         : _appController.loadMoreEmployees,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.primary),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                      ),
+                    ),
                     child: _appController.employeesLoadingMore
-                        ? const AppButtonLoader(color: AppTheme.navy)
+                        ? AppButtonLoader(color: colors.primary)
                         : const Text('Load more'),
                   ),
                 if (_appController.employeesError != null && allUsers.isNotEmpty)
@@ -422,10 +436,11 @@ class _FilterTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFEEF2F6),
+        color: colors.surfaceVariant,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -464,13 +479,11 @@ class _FilterTab extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const Color _tabSelected = Color(0xFF55957F);
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Material(
-      color: selected ? _tabSelected : Colors.transparent,
+      color: selected ? colors.tabSelected : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
@@ -485,7 +498,7 @@ class _FilterTab extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: selected ? Colors.white : _primary,
+              color: selected ? colors.tabSelectedForeground : colors.primary,
             ),
           ),
         ),
@@ -507,12 +520,10 @@ class _UserCard extends StatelessWidget {
   final String departmentLabel;
   final void Function(BuildContext anchorContext) onMore;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final chips = <String>[
       if (roleLabel != '-') roleLabel,
       if (departmentLabel != '-' && departmentLabel != roleLabel) departmentLabel,
@@ -522,9 +533,9 @@ class _UserCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,7 +551,7 @@ class _UserCard extends StatelessWidget {
                       user.name.isEmpty ? '-' : user.name,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: _primary,
+                        color: colors.textPrimary,
                         fontSize: 16,
                       ),
                     ),
@@ -548,7 +559,7 @@ class _UserCard extends StatelessWidget {
                     Text(
                       user.email.isEmpty ? '-' : user.email,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: _muted,
+                        color: colors.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -558,8 +569,7 @@ class _UserCard extends StatelessWidget {
               _StatusPill(active: user.isActive),
               GestureDetector(
                 onTap: () => onMore(context),
-
-                child: Icon(Icons.more_vert, color: _primary),
+                child: Icon(Icons.more_vert, color: colors.textPrimary),
               ),
             ],
           ),
@@ -584,16 +594,17 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFDFF5E2) : const Color(0xFFFDECEC),
+        color: active ? colors.statusApprovedBackground : colors.errorSurface,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         active ? 'Active' : 'Inactive',
         style: TextStyle(
-          color: active ? const Color(0xFF33594C) : const Color(0xFF9B2C2C),
+          color: active ? colors.statusApprovedForeground : colors.error,
           fontWeight: FontWeight.w600,
           fontSize: 14,
         ),
@@ -607,17 +618,22 @@ class _RoleChip extends StatelessWidget {
 
   final String label;
 
-  static const Color _roleChipBg = Color(0xFFE5F1FE);
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(color: _roleChipBg, borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(
+        color: colors.chipBackground,
+        borderRadius: BorderRadius.circular(6),
+      ),
       child: Text(
         label,
-        style: const TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 12),
+        style: TextStyle(
+          color: colors.primary,
+          fontWeight: FontWeight.w600,
+          fontSize: 12,
+        ),
       ),
     );
   }

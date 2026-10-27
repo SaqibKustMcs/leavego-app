@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 /// URL links sent as `links` on task create (replaces local file attachment for API).
 class TaskLinksField extends StatelessWidget {
@@ -15,13 +16,10 @@ class TaskLinksField extends StatelessWidget {
   final ValueChanged<int> onRemoveLink;
   final Color? borderColor;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _defaultFieldBorder = Color(0xFFEEF4F2);
-  static const Color _muted = Color(0xFF6A778B);
-
   @override
   Widget build(BuildContext context) {
-    final fieldBorder = borderColor ?? _defaultFieldBorder;
+    final colors = AppColors.of(context);
+    final fieldBorder = borderColor ?? colors.inputBorder;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -30,21 +28,25 @@ class TaskLinksField extends StatelessWidget {
           height: 54,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: colors.inputFill,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: fieldBorder, width: 0.5),
           ),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Add link',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: _primary),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
               IconButton(
                 onPressed: () => onAddLink(),
-                icon: const Icon(Icons.add_link_rounded, color: _primary),
+                icon: Icon(Icons.add_link_rounded, color: colors.primary),
                 tooltip: 'Add URL',
               ),
             ],
@@ -59,24 +61,24 @@ class TaskLinksField extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: fieldBorder, width: 0.5),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.link_rounded, size: 18, color: _muted),
+                    Icon(Icons.link_rounded, size: 18, color: colors.textSecondary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         link,
-                        style: const TextStyle(fontSize: 13, color: _primary, height: 1.3),
+                        style: TextStyle(fontSize: 13, color: colors.link, height: 1.3),
                       ),
                     ),
                     IconButton(
                       onPressed: () => onRemoveLink(index),
-                      icon: const Icon(Icons.close_rounded, size: 20, color: _muted),
+                      icon: Icon(Icons.close_rounded, size: 20, color: colors.textSecondary),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                       tooltip: 'Remove',
@@ -96,18 +98,25 @@ class TaskLinksField extends StatelessWidget {
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) {
+        final colors = AppColors.of(ctx);
         var errorText = '';
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Add link'),
+              backgroundColor: colors.surface,
+              title: Text('Add link', style: TextStyle(color: colors.textPrimary)),
               content: TextField(
                 controller: controller,
                 autofocus: true,
                 keyboardType: TextInputType.url,
+                style: TextStyle(color: colors.textPrimary),
+                cursorColor: colors.primary,
                 decoration: InputDecoration(
                   hintText: 'https://example.com',
+                  hintStyle: TextStyle(color: colors.textHint),
                   errorText: errorText.isEmpty ? null : errorText,
+                  filled: true,
+                  fillColor: colors.inputFill,
                 ),
                 onSubmitted: (_) {
                   final normalized = normalizeLink(controller.text);
@@ -119,7 +128,11 @@ class TaskLinksField extends StatelessWidget {
                 },
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  style: TextButton.styleFrom(foregroundColor: colors.primary),
+                  child: const Text('Cancel'),
+                ),
                 FilledButton(
                   onPressed: () {
                     final normalized = normalizeLink(controller.text);
@@ -129,6 +142,10 @@ class TaskLinksField extends StatelessWidget {
                     }
                     Navigator.of(ctx).pop(normalized);
                   },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.textOnPrimary,
+                  ),
                   child: const Text('Add'),
                 ),
               ],

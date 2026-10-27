@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 /// Attachment picker row with document, gallery, and camera actions (Create Task / Apply Leave).
 class AttachmentRow extends StatelessWidget {
@@ -21,17 +22,16 @@ class AttachmentRow extends StatelessWidget {
   final VoidCallback onCamera;
   final Color? borderColor;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _defaultFieldBorder = Color(0xFFEEF4F2);
-
   @override
   Widget build(BuildContext context) {
-    final fieldBorder = borderColor ?? _defaultFieldBorder;
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fieldBorder = borderColor ?? colors.inputBorder;
     return Container(
       height: 54,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.inputFill,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: fieldBorder, width: 0.5),
       ),
@@ -42,24 +42,28 @@ class AttachmentRow extends StatelessWidget {
               attachmentName ?? 'Add Attachment',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: _primary),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: attachmentName == null ? colors.textHint : colors.textPrimary,
+              ),
             ),
           ),
-          _AttachmentIconButton(asset: documentIcon, onTap: onDocument),
+          _AttachmentIconButton(asset: documentIcon, onTap: onDocument, tintInDark: isDark, colors: colors),
           Container(
             width: 1,
             height: 28,
             color: fieldBorder,
             margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
-          _AttachmentIconButton(asset: galleryIcon, onTap: onGallery),
+          _AttachmentIconButton(asset: galleryIcon, onTap: onGallery, tintInDark: isDark, colors: colors),
           Container(
             width: 1,
             height: 28,
             color: fieldBorder,
             margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
-          _AttachmentIconButton(asset: cameraIcon, onTap: onCamera),
+          _AttachmentIconButton(asset: cameraIcon, onTap: onCamera, tintInDark: isDark, colors: colors),
         ],
       ),
     );
@@ -67,19 +71,35 @@ class AttachmentRow extends StatelessWidget {
 }
 
 class _AttachmentIconButton extends StatelessWidget {
-  const _AttachmentIconButton({required this.asset, required this.onTap});
+  const _AttachmentIconButton({
+    required this.asset,
+    required this.onTap,
+    required this.tintInDark,
+    required this.colors,
+  });
 
   final String asset;
   final VoidCallback onTap;
+  final bool tintInDark;
+  final AppColors colors;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Image.asset(asset, width: 24, height: 24, fit: BoxFit.contain),
+    final image = Image.asset(asset, width: 22, height: 22, fit: BoxFit.contain);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: tintInDark
+              ? ColorFiltered(
+                  colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                  child: image,
+                )
+              : image,
+        ),
       ),
     );
   }

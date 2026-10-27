@@ -6,6 +6,7 @@ import 'package:leavego_app/models/tasks_response.dart';
 import 'package:leavego_app/ui/screens/create_project_screen.dart';
 import 'package:leavego_app/ui/screens/create_project_task_screen.dart';
 import 'package:leavego_app/ui/screens/task_detail_screen.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -23,8 +24,6 @@ class ProjectTasksScreen extends StatefulWidget {
 }
 
 class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
-  static const Color _primary = Color(0xFF173559);
-
   late final AppController _appController;
   late final ScrollCollapseFabController _fabScrollController;
   String _selectedFilter = 'all';
@@ -109,18 +108,18 @@ class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
     return _toLabel(priority);
   }
 
-  Color _priorityColor(String priority) {
+  Color _priorityColor(AppColors colors, String priority) {
     switch (priority.trim().toLowerCase()) {
       case 'critical':
       case 'urgent':
       case 'high':
-        return const Color(0xFFFF2222);
+        return colors.priorityHigh;
       case 'medium':
       case 'low':
       case 'normal':
-        return const Color(0xFF2B68B1);
+        return colors.priorityNormal;
       default:
-        return const Color(0xFF2B68B1);
+        return colors.priorityNormal;
     }
   }
 
@@ -139,30 +138,30 @@ class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => CreateProjectTaskScreen(project: widget.project)),
     );
-    if (created == true) {
-      await _appController.loadProjectTasks(projectId: widget.project.id, refresh: true);
-    }
+    if (created != true || !mounted) return;
+    await _appController.loadProjectTasks(projectId: widget.project.id, refresh: true);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final tasks = _appController.projectTasks;
     final canEditProject = AppRoles.canManageProjects(_appController.meData?.role);
     final project = widget.project;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           project.name,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
-            color: _primary,
+            color: colors.appBarForeground,
             fontSize: 18,
           ),
         ),
@@ -185,7 +184,7 @@ class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
                   }
                 }
               },
-              icon: const Icon(Icons.edit_outlined, color: _primary),
+              icon: Icon(Icons.edit_outlined, color: colors.primary),
               tooltip: 'Edit project',
             ),
         ],
@@ -196,6 +195,7 @@ class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
           label: 'Create Tasks',
           collapsed: _fabScrollController.collapsed,
           onPressed: _openCreateTask,
+          backgroundColor: colors.fabBackground,
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -204,75 +204,80 @@ class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
         child: AppFabScrollListener(
           controller: _fabScrollController,
           child: RefreshIndicator(
-          onRefresh: _onRefresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            children: [
-              SizedBox(
-                height: 71,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _filters.map((filter) {
-                      final selected = _selectedFilter == filter.id;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: _TaskFilterChip(
-                          option: filter,
-                          selected: selected,
-                          onTap: () => _onFilterSelected(filter.id),
-                        ),
-                      );
-                    }).toList(),
+            onRefresh: _onRefresh,
+            color: colors.primary,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              children: [
+                SizedBox(
+                  height: 71,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _filters.map((filter) {
+                        final selected = _selectedFilter == filter.id;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: _TaskFilterChip(
+                            option: filter,
+                            selected: selected,
+                            onTap: () => _onFilterSelected(filter.id),
+                          ),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              if (_appController.projectTasksLoading && tasks.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
-              else if (_appController.projectTasksError != null && tasks.isEmpty)
-                _MessageCard(message: _appController.projectTasksError!, isError: true)
-              else if (tasks.isEmpty)
-                _MessageCard(message: _emptyMessageForFilter())
-              else
-                ...tasks.map(
-                  (task) => _TaskListCard(
-                    task: task,
-                    toLabel: _toLabel,
-                    priorityLabel: _priorityLabel(task.priority),
-                    priorityColor: _priorityColor(task.priority),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => TaskDetailScreen(taskId: task.id.toString()),
-                        ),
-                      );
-                    },
+                const SizedBox(height: 16),
+                if (_appController.projectTasksLoading && tasks.isEmpty)
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
+                else if (_appController.projectTasksError != null && tasks.isEmpty)
+                  _MessageCard(message: _appController.projectTasksError!, isError: true)
+                else if (tasks.isEmpty)
+                  _MessageCard(message: _emptyMessageForFilter())
+                else
+                  ...tasks.map(
+                    (task) => _TaskListCard(
+                      task: task,
+                      toLabel: _toLabel,
+                      priorityLabel: _priorityLabel(task.priority),
+                      priorityColor: _priorityColor(colors, task.priority),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => TaskDetailScreen(taskId: task.id.toString()),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-              if (_appController.projectTasksError != null && tasks.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _MessageCard(message: _appController.projectTasksError!, isError: true),
+                if (_appController.projectTasksError != null && tasks.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _MessageCard(message: _appController.projectTasksError!, isError: true),
+                ],
+                if (_appController.projectTasksHasMore) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _appController.projectTasksLoadingMore
+                        ? null
+                        : _appController.loadMoreProjectTasks,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.primary),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                      ),
+                    ),
+                    child: _appController.projectTasksLoadingMore
+                        ? AppButtonLoader(color: colors.primary, size: 20)
+                        : const Text('Load more'),
+                  ),
+                ],
               ],
-              if (_appController.projectTasksHasMore) ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: _appController.projectTasksLoadingMore
-                      ? null
-                      : _appController.loadMoreProjectTasks,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  child: _appController.projectTasksLoadingMore
-                      ? const AppButtonLoader(color: AppTheme.navy, size: 20)
-                      : const Text('Load more'),
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -302,39 +307,66 @@ class _TaskFilterChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
+  Color _background(BuildContext context) {
+    final colors = AppColors.of(context);
+    if (Theme.of(context).brightness == Brightness.light) return option.background;
+    switch (option.id) {
+      case 'all':
+        return colors.chipBackground;
+      case 'assigned':
+        return colors.chipBackgroundAlt;
+      case 'in_progress':
+        return colors.statusInProgressBackground;
+      case 'completed':
+        return colors.statusApprovedBackground;
+      default:
+        return colors.surfaceVariant;
+    }
+  }
+
+  Color _labelColor(BuildContext context) {
+    final colors = AppColors.of(context);
+    if (Theme.of(context).brightness == Brightness.light) return option.labelColor;
+    if (option.id == 'completed') return colors.statusApprovedForeground;
+    return colors.textPrimary;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final icon = Image.asset(option.iconAsset, width: 20, height: 20, fit: BoxFit.contain);
+
     return Material(
-      color: option.background,
+      color: _background(context),
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           width: 112,
-          // height: 61,
           padding: const EdgeInsets.fromLTRB(12, 12, 10, 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            // border: Border.all(
-            //   color: selected ? _primary : Colors.transparent,
-            //   width: selected ? 1.2 : 0,
-            // ),
+            border: selected ? Border.all(color: colors.primary, width: 1) : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Image.asset(option.iconAsset, width: 20, height: 20, fit: BoxFit.contain),
+              isDark
+                  ? ColorFiltered(
+                      colorFilter: ColorFilter.mode(_labelColor(context), BlendMode.srcIn),
+                      child: icon,
+                    )
+                  : icon,
               const SizedBox(height: 10),
               Text(
                 option.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: _primary,
-                  fontWeight: selected ? FontWeight.w500 : FontWeight.w500,
+                  color: _labelColor(context),
+                  fontWeight: FontWeight.w500,
                   fontSize: 14,
                   height: 1.15,
                 ),
@@ -362,37 +394,45 @@ class _TaskListCard extends StatelessWidget {
   final Color priorityColor;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6E6E6E);
   static const String _assignedIcon = 'assets/images/assigned_to.webp';
   static const String _dueIcon = 'assets/images/due_date_time.webp';
   static const String _priorityIcon = 'assets/images/flag.webp';
 
-  ({Color background, Color foreground}) _statusStyle(String status) {
+  ({Color background, Color foreground}) _statusStyle(AppColors colors, String status) {
     switch (status.trim().toLowerCase()) {
       case 'completed':
-        return (background: const Color(0xFFD9FCF0), foreground: const Color(0xFF1B5E20));
+        return (
+          background: colors.statusApprovedBackground,
+          foreground: colors.statusApprovedForeground,
+        );
       case 'in_progress':
-        return (background: const Color(0xFFE4F1FE), foreground: _primary);
+        return (
+          background: colors.statusInProgressBackground,
+          foreground: colors.statusInProgressForeground,
+        );
       case 'assigned':
-        return (background: const Color(0xFFEDE7F6), foreground: _primary);
+        return (
+          background: colors.statusAssignedBackground,
+          foreground: colors.statusAssignedForeground,
+        );
       default:
-        return (background: const Color(0xFFEEF2F6), foreground: _muted);
+        return (background: colors.surfaceVariant, foreground: colors.textSecondary);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusStyle = _statusStyle(task.status);
+    final colors = AppColors.of(context);
+    final statusStyle = _statusStyle(colors, task.status);
     final dueText = TaskDateTimeFormat.formatDateTime(date: task.dueDate, time: task.dueTime);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Material(
         color: Colors.transparent,
@@ -414,7 +454,7 @@ class _TaskListCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w500,
-                          color: _primary,
+                          color: colors.textPrimary,
                           fontSize: 18,
                         ),
                       ),
@@ -444,7 +484,7 @@ class _TaskListCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: _muted,
+                      color: colors.textSecondary,
                       height: 1.4,
                       fontWeight: FontWeight.w400,
                       fontSize: 16,
@@ -461,7 +501,7 @@ class _TaskListCard extends StatelessWidget {
                 _TaskDetailRow(iconAsset: _dueIcon, label: 'Due Date & Time', value: dueText),
                 const SizedBox(height: 10),
                 _TaskDetailRow(
-                  iconAsset: "assets/images/priority_flag.webp",
+                  iconAsset: 'assets/images/priority_flag.webp',
                   label: 'Priority',
                   value: priorityLabel,
                   valueColor: priorityColor,
@@ -494,23 +534,34 @@ class _TaskDetailRow extends StatelessWidget {
   final Color? valueColor;
   final Widget? trailing;
 
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6E6E6E);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final icon = Image.asset(iconAsset, width: 18, height: 18, fit: BoxFit.contain);
+    final tintedIcon = isDark
+        ? ColorFiltered(
+            colorFilter: ColorFilter.mode(colors.iconMuted, BlendMode.srcIn),
+            child: icon,
+          )
+        : Image.asset(iconAsset, width: 18, height: 18, fit: BoxFit.contain, color: colors.iconMuted);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Row(
           children: [
-            Image.asset(iconAsset, width: 18, height: 18, fit: BoxFit.contain, color: _muted),
+            tintedIcon,
             const SizedBox(width: 8),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _muted, fontWeight: FontWeight.w400, fontSize: 14),
+              style: TextStyle(
+                color: colors.textSecondary,
+                fontWeight: FontWeight.w400,
+                fontSize: 14,
+              ),
             ),
           ],
         ),
@@ -519,12 +570,18 @@ class _TaskDetailRow extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               if (trailing != null) ...[trailing!, const SizedBox(width: 6)],
-              Text(
-                value,
-                maxLines: 1,
-                textAlign: TextAlign.right,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: _primary, fontWeight: FontWeight.w500, fontSize: 14),
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  textAlign: TextAlign.right,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: valueColor ?? colors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                  ),
+                ),
               ),
             ],
           ),
@@ -543,17 +600,18 @@ class _MessageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isError ? theme.colorScheme.errorContainer.withValues(alpha: 0.45) : Colors.white,
+        color: isError ? theme.colorScheme.errorContainer.withValues(alpha: 0.45) : colors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEEF4F2), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Text(
         message,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: isError ? theme.colorScheme.error : const Color(0xFF5F6D84),
+          color: isError ? theme.colorScheme.error : colors.textSecondary,
         ),
       ),
     );

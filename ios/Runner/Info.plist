@@ -41,8 +41,10 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>TaskBulls needs camera access so you can take photos for task and leave attachments.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>TaskBulls needs access to your photos so you can attach images from your library to a leave request.</string>
+	<string>TaskBulls needs access to your photos so you can attach images to leave requests and tasks.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

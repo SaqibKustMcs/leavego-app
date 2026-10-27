@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/utils/app_roles.dart';
 
@@ -13,9 +13,6 @@ class PersonalInformationScreen extends StatefulWidget {
 }
 
 class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _avatarBg = Color(0xFFE8F0FE);
-
   late final AppController _appController;
 
   @override
@@ -49,6 +46,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final me = _appController.meData;
     final name = me?.name ?? '-';
     final email = me?.email ?? '-';
@@ -58,23 +56,28 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
         : (me?.departmentId ?? '-');
     final isActive = me?.isActive == true;
     final statusLabel = isActive ? 'Active' : 'Inactive';
-    final statusColor = isActive ? const Color(0xFF2E7D32) : const Color(0xFF9B2C2C);
+    final statusColor = isActive ? colors.statusApprovedForeground : colors.error;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
-        title: const Text(
+        leading: AppBackButton(color: colors.primary),
+        title: Text(
           'Personal Information',
-          style: TextStyle(color: Color(0xff000000), fontWeight: FontWeight.w500, fontSize: 18),
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: colors.appBarForeground,
+            fontWeight: FontWeight.w500,
+            fontSize: 18,
+          ),
         ),
         centerTitle: false,
       ),
       body: RefreshIndicator(
         onRefresh: () => _appController.loadMe(),
+        color: colors.primary,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -88,16 +91,15 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                     height: 80,
                     width: 80,
                     decoration: BoxDecoration(
-                      color: _avatarBg,
+                      color: colors.avatarBackground,
                       shape: BoxShape.circle,
-                      border: Border.all(width: 0.5, color: _primary),
+                      border: Border.all(width: 0.5, color: colors.primary),
                     ),
-
                     child: Center(
                       child: Text(
                         _initials(name),
-                        style: const TextStyle(
-                          color: _primary,
+                        style: TextStyle(
+                          color: colors.primary,
                           fontSize: 18,
                           fontWeight: FontWeight.w500,
                         ),
@@ -110,17 +112,17 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                     child: Container(
                       width: 24,
                       height: 24,
-                      decoration: const BoxDecoration(color: _primary, shape: BoxShape.circle),
-                      child: const Icon(Icons.edit_outlined, color: Colors.white, size: 18),
+                      decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                      child: Icon(Icons.edit_outlined, color: colors.textOnPrimary, size: 18),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 32),
-            const Text(
+            Text(
               'Employee Information',
-              style: TextStyle(color: _primary, fontWeight: FontWeight.w600, fontSize: 16),
+              style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600, fontSize: 16),
             ),
             const SizedBox(height: 12),
             if (_appController.meError != null)
@@ -133,9 +135,9 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
               ),
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+                border: Border.all(color: colors.border, width: 0.5),
               ),
               child: Column(
                 children: [
@@ -184,9 +186,10 @@ class _RowDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 5),
-      child: const Divider(height: 1, thickness: 1, color: Color(0xFFEEEEEE)),
+      child: Divider(height: 1, thickness: 1, color: colors.divider),
     );
   }
 }
@@ -206,18 +209,32 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final image = Image.asset(iconAsset, width: 20, height: 20, fit: BoxFit.contain);
+    final icon = isDark
+        ? ColorFiltered(
+            colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+            child: image,
+          )
+        : image;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Image.asset(iconAsset, width: 20, height: 20),
+          icon,
           const SizedBox(width: 8),
           Expanded(
             flex: 2,
             child: Text(
               label,
-              style: TextStyle(color: Color(0xff173559), fontWeight: FontWeight.w400, fontSize: 16),
+              style: TextStyle(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.w400,
+                fontSize: 16,
+              ),
             ),
           ),
           Expanded(
@@ -226,7 +243,7 @@ class _InfoRow extends StatelessWidget {
               value,
               textAlign: TextAlign.right,
               style: TextStyle(
-                color: Color(0xFF999999),
+                color: valueColor ?? colors.textSecondary,
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
                 height: 1.3,

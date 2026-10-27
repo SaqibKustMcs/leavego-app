@@ -1,15 +1,15 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/projects_response.dart';
 import 'package:leavego_app/ui/screens/select_project_members_screen.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/ui/widgets/attachment_row.dart';
 import 'package:leavego_app/ui/widgets/share_with_row.dart';
 import 'package:leavego_app/ui/widgets/task_links_field.dart';
+import 'package:leavego_app/utils/attachment_picker.dart';
 
 class CreateProjectTaskScreen extends StatefulWidget {
   const CreateProjectTaskScreen({super.key, required this.project});
@@ -21,9 +21,6 @@ class CreateProjectTaskScreen extends StatefulWidget {
 }
 
 class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _muted = Color(0xFF6A778B);
-  static const Color _fieldBorder = Color(0xFFEEF4F2);
   static const double _fieldHeight = 54;
   static const double _fieldRadius = 8;
   static const double _fieldBorderWidth = 0.5;
@@ -71,23 +68,29 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
   Set<int> get _allowedAssigneeIds =>
       _appController.projectMembers.map((member) => member.id).toSet();
 
-  InputDecoration _fieldDecoration({String? hint, String? label, Widget? suffixIcon}) {
+  InputDecoration _fieldDecoration(
+    AppColors colors, {
+    String? hint,
+    String? label,
+    Widget? suffixIcon,
+  }) {
     final borderRadius = BorderRadius.circular(_fieldRadius);
-    const border = BorderSide(color: _fieldBorder, width: _fieldBorderWidth);
-    const focusedBorder = BorderSide(color: _primary, width: 1);
+    final border = BorderSide(color: colors.inputBorder, width: _fieldBorderWidth);
+    final focusedBorder = BorderSide(color: colors.inputBorderFocused, width: 1);
+    final labelStyle = TextStyle(
+      color: colors.textSecondary,
+      fontWeight: FontWeight.w500,
+      fontSize: 14,
+    );
 
     return InputDecoration(
       hintText: hint,
       labelText: label,
-      hintStyle: const TextStyle(color: Color(0xFF6E6E6E), fontWeight: FontWeight.w400),
-      labelStyle: const TextStyle(
-        color: Color(0xFF6E6E6E),
-        fontWeight: FontWeight.w500,
-        fontSize: 14,
-      ),
-      floatingLabelStyle: const TextStyle(color: Color(0xFF6E6E6E), fontWeight: FontWeight.w500),
+      hintStyle: TextStyle(color: colors.textHint, fontWeight: FontWeight.w400),
+      labelStyle: labelStyle,
+      floatingLabelStyle: labelStyle,
       filled: true,
-      fillColor: Colors.white,
+      fillColor: colors.inputFill,
       isDense: true,
       suffixIcon: suffixIcon,
       border: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
@@ -102,11 +105,15 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
     return SizedBox(height: _fieldHeight, child: child);
   }
 
-  Widget _calendarSuffix({required VoidCallback onPressed}) {
-    return IconButton(
-      onPressed: onPressed,
-      icon: Image.asset(_calendarIcon, width: 22, height: 22, fit: BoxFit.contain),
-    );
+  Widget _calendarSuffix(BuildContext context, AppColors colors, {required VoidCallback onPressed}) {
+    final image = Image.asset(_calendarIcon, width: 22, height: 22, fit: BoxFit.contain);
+    final icon = Theme.of(context).brightness == Brightness.dark
+        ? ColorFiltered(
+            colorFilter: ColorFilter.mode(colors.iconMuted, BlendMode.srcIn),
+            child: image,
+          )
+        : image;
+    return IconButton(onPressed: onPressed, icon: icon);
   }
 
   Future<void> _pickDateTime({
@@ -225,16 +232,36 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
     return _toLabel(priority);
   }
 
-  Future<void> _pickAttachment({required FileType type}) async {
-    final result = await FilePicker.platform.pickFiles(type: type, allowMultiple: false);
-    if (result == null || result.files.isEmpty) return;
-    final file = result.files.single;
-    final path = file.path;
-    if (path == null || path.trim().isEmpty) return;
+  void _addPickedAttachment(PickedAttachmentFile file) {
     setState(() {
-      _attachmentPaths.add(path);
+      _attachmentPaths.add(file.path);
       _pendingAttachmentName = file.name;
     });
+  }
+
+  Future<void> _pickDocumentAttachment() async {
+    final file = await AttachmentPicker.pickDocument();
+    if (file == null || !mounted) return;
+    _addPickedAttachment(file);
+  }
+
+  Future<void> _pickGalleryAttachment() async {
+    final file = await AttachmentPicker.pickGalleryImage();
+    if (file == null || !mounted) return;
+    _addPickedAttachment(file);
+  }
+
+  Future<void> _pickCameraAttachment() async {
+    try {
+      final file = await AttachmentPicker.pickFromCamera();
+      if (file == null || !mounted) return;
+      _addPickedAttachment(file);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open camera. Check camera permission in Settings.')),
+      );
+    }
   }
 
   Future<void> _addLink() async {
@@ -329,6 +356,8 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(fontSize: 16, color: colors.textPrimary, height: 1.2);
     final users = _appController.users
         .where((user) => user.isActive && _allowedAssigneeIds.contains(user.id))
         .toList();
@@ -338,20 +367,21 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
     final membersAvailable = _allowedAssigneeIds.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           'Create Task',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
         ),
+        centerTitle: false,
       ),
       body: SafeArea(
         child: Form(
@@ -363,7 +393,7 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                 'New Task',
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: _primary,
+                  color: colors.textPrimary,
                   fontSize: 18,
                 ),
               ),
@@ -371,8 +401,9 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
               _singleLineField(
                 child: TextFormField(
                   controller: _titleController,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
-                  decoration: _fieldDecoration(hint: 'Title'),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
+                  decoration: _fieldDecoration(colors, hint: 'Title'),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) return 'Please enter title';
                     return null;
@@ -384,8 +415,9 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                 controller: _descriptionController,
                 minLines: 4,
                 maxLines: 6,
-                style: const TextStyle(fontSize: 16, height: 1.3),
-                decoration: _fieldDecoration(hint: 'Description'),
+                style: TextStyle(fontSize: 16, height: 1.3, color: colors.textPrimary),
+                cursorColor: colors.primary,
+                decoration: _fieldDecoration(colors, hint: 'Description'),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) return 'Please enter description';
                   return null;
@@ -396,15 +428,17 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                 child: DropdownButtonFormField<String>(
                   initialValue: _selectedPriority,
                   isExpanded: true,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _primary),
-                  decoration: _fieldDecoration(label: 'Priority'),
+                  dropdownColor: colors.surface,
+                  icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.primary),
+                  style: fieldStyle,
+                  decoration: _fieldDecoration(colors, label: 'Priority'),
                   items: _priorities
                       .map(
                         (priority) => DropdownMenuItem<String>(
                           value: priority,
                           child: Text(
                             _priorityLabel(priority),
-                            style: const TextStyle(fontSize: 16, color: Color(0xFF6E6E6E)),
+                            style: TextStyle(fontSize: 16, color: colors.textPrimary),
                           ),
                         ),
                       )
@@ -421,10 +455,14 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                 child: TextFormField(
                   controller: _startDateController,
                   readOnly: true,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
                   decoration: _fieldDecoration(
+                    colors,
                     hint: 'Start Date',
                     suffixIcon: _calendarSuffix(
+                      context,
+                      colors,
                       onPressed: () => _pickDateTime(controller: _startDateController),
                     ),
                   ),
@@ -440,10 +478,14 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                 child: TextFormField(
                   controller: _dueDateController,
                   readOnly: true,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
                   decoration: _fieldDecoration(
+                    colors,
                     hint: 'End Date',
                     suffixIcon: _calendarSuffix(
+                      context,
+                      colors,
                       onPressed: () => _pickDateTime(
                         controller: _dueDateController,
                         firstDate: _tryParseDate(_startDateController.text.trim()),
@@ -464,9 +506,9 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
               AttachmentRow(
                 attachmentName: _pendingAttachmentName ??
                     (_attachmentPaths.isEmpty ? null : '${_attachmentPaths.length} file(s)'),
-                onDocument: () => _pickAttachment(type: FileType.any),
-                onGallery: () => _pickAttachment(type: FileType.image),
-                onCamera: () => _pickAttachment(type: FileType.image),
+                onDocument: _pickDocumentAttachment,
+                onGallery: _pickGalleryAttachment,
+                onCamera: _pickCameraAttachment,
               ),
               const SizedBox(height: 12),
               TaskLinksField(
@@ -479,14 +521,14 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                 'Assign to',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: _primary,
+                  color: colors.textPrimary,
                   fontSize: 16,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Select one or more project members',
-                style: theme.textTheme.bodySmall?.copyWith(color: _muted, fontSize: 13),
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 12),
               if (membersError != null)
@@ -495,16 +537,17 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                   padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEE),
+                    color: colors.errorSurface,
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.border, width: 0.5),
                   ),
                   child: Text(
                     membersError,
-                    style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFFC62828)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
                   ),
                 ),
               ShareWithRow(
-                label: 'Share with',
+                label: 'Assignees',
                 usersLoading: usersLoading,
                 usersAvailable: membersAvailable && users.isNotEmpty,
                 selectedUsers: selectedUsers,
@@ -519,16 +562,16 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                       ? null
                       : _submit,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _primary.withValues(alpha: 0.45),
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.textOnPrimary,
+                    disabledBackgroundColor: colors.primary.withValues(alpha: 0.45),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(_fieldRadius),
                     ),
                     elevation: 0,
                   ),
                   child: _appController.createTaskLoading
-                      ? const AppButtonLoader(size: 22)
+                      ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                       : const Text(
                           'Create Task',
                           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),

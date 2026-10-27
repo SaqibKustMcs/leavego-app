@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leavego_app/models/google_calendar_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/ui/widgets/glance_meeting_labels.dart';
 import 'package:leavego_app/ui/widgets/glance_timeline_row.dart';
@@ -32,10 +33,17 @@ class TodayGlanceMeetingsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(onRefresh: onRefresh, child: _buildList(context));
+    final colors = AppColors.of(context);
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      color: colors.primary,
+      child: _buildList(context),
+    );
   }
 
   Widget _buildList(BuildContext context) {
+    final colors = AppColors.of(context);
+    final theme = Theme.of(context);
     if (!connected) {
       return ListView(
         controller: scrollController,
@@ -61,7 +69,11 @@ class TodayGlanceMeetingsBody extends StatelessWidget {
             )
           else
             Center(
-              child: TextButton(onPressed: onConnect, child: const Text('Connect Google Calendar')),
+              child: TextButton(
+                onPressed: onConnect,
+                style: TextButton.styleFrom(foregroundColor: colors.primary),
+                child: const Text('Connect Google Calendar'),
+              ),
             ),
         ],
       );
@@ -84,7 +96,7 @@ class TodayGlanceMeetingsBody extends StatelessWidget {
           Text(
             error!,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.red),
+            style: TextStyle(color: theme.colorScheme.error),
           ),
         ],
       );

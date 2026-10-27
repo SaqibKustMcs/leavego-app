@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
+import 'package:leavego_app/controllers/theme_controller.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/screens/change_password_screen.dart';
 import 'package:leavego_app/ui/screens/create_employee_screen.dart';
 import 'package:leavego_app/ui/screens/create_news_screen.dart';
@@ -9,14 +11,12 @@ import 'package:leavego_app/ui/screens/manage_users_screen.dart';
 import 'package:leavego_app/ui/screens/news_screen.dart';
 import 'package:leavego_app/ui/screens/google_calendar_screen.dart';
 import 'package:leavego_app/ui/screens/personal_information_screen.dart';
+import 'package:leavego_app/ui/screens/theme_settings_screen.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/utils/app_roles.dart';
 
-const Color _profilePrimary = Color(0xFF173559);
-const Color _profileSubtitle = Color(0xFF999999);
-const Color _profileAvatarBg = Color(0xFFE8F0FE);
 const String _logoutConfirmIcon = 'assets/images/logout.webp';
 
 class ProfileScreen extends StatefulWidget {
@@ -28,12 +28,15 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late final AppController _appController;
+  late final ThemeController _themeController;
 
   @override
   void initState() {
     super.initState();
     _appController = Get.find<AppController>();
+    _themeController = Get.find<ThemeController>();
     _appController.addListener(_onUpdate);
+    _themeController.addListener(_onUpdate);
     _appController.loadMe();
   }
 
@@ -44,6 +47,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _appController.removeListener(_onUpdate);
+    _themeController.removeListener(_onUpdate);
     super.dispose();
   }
 
@@ -66,15 +70,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _showLogoutConfirmationSheet() async {
-    final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      backgroundColor: AppTheme.appBackground,
-      shape: const RoundedRectangleBorder(
-        side: BorderSide(width: 0.5, color: Color(0xffEEEEEE)),
+      backgroundColor: colors.scaffoldBackground,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(width: 0.5, color: colors.borderStrong),
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (sheetContext) {
+        final sheetTheme = Theme.of(sheetContext);
+        final sheetColors = AppColors.of(sheetContext);
+        final isDark = sheetTheme.brightness == Brightness.dark;
+        final logoutImage = Image.asset(
+          _logoutConfirmIcon,
+          width: 72,
+          height: 72,
+          fit: BoxFit.contain,
+        );
+
         return Padding(
           padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.paddingOf(sheetContext).bottom),
           child: Column(
@@ -86,21 +100,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD7DEEA),
+                    color: sheetColors.divider,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
               ),
               const SizedBox(height: 20),
               Center(
-                child: Image.asset(_logoutConfirmIcon, width: 72, height: 72, fit: BoxFit.contain),
+                child: isDark
+                    ? ColorFiltered(
+                        colorFilter: ColorFilter.mode(sheetColors.primary, BlendMode.srcIn),
+                        child: logoutImage,
+                      )
+                    : logoutImage,
               ),
               const SizedBox(height: 16),
               Text(
                 'Log out?',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: _profilePrimary,
+                style: sheetTheme.textTheme.titleMedium?.copyWith(
+                  color: sheetColors.textPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
                 ),
@@ -109,7 +128,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(
                 'Are you sure you want to sign out? You will need to log in again to use the app.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(color: _profileSubtitle, height: 1.4),
+                style: sheetTheme.textTheme.bodyMedium?.copyWith(
+                  color: sheetColors.textSecondary,
+                  height: 1.4,
+                ),
               ),
               const SizedBox(height: 24),
               Row(
@@ -118,8 +140,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: OutlinedButton(
                       onPressed: () => Navigator.of(sheetContext).pop(false),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _profilePrimary,
-                        side: const BorderSide(color: Color(0xFFEEF4F2)),
+                        foregroundColor: sheetColors.primary,
+                        side: BorderSide(color: sheetColors.border),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -133,8 +155,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: FilledButton(
                       onPressed: () => Navigator.of(sheetContext).pop(true),
                       style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.error,
-                        foregroundColor: Colors.white,
+                        backgroundColor: sheetTheme.colorScheme.error,
+                        foregroundColor: sheetTheme.colorScheme.onError,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -167,6 +189,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final me = _appController.meData;
     final name = me?.name ?? 'Employee';
     final email = me?.email ?? '-';
@@ -177,7 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final statusLabel = isActive ? 'Active' : 'Inactive';
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _onRefresh,
@@ -187,13 +210,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Row(
                 children: [
-                  const AppBackButton(color: _profilePrimary),
+                  AppBackButton(color: colors.primary),
                   const SizedBox(width: 4),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Profile',
-                      style: TextStyle(
-                        color: Color(0xff000000),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: colors.appBarForeground,
                         fontWeight: FontWeight.w700,
                         fontSize: 18,
                       ),
@@ -226,6 +249,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const _SectionTitle('Settings'),
               _MenuCard(
                 children: [
+                  _ProfileMenuItem(
+                    icon: Icons.palette_outlined,
+                    title: 'Theme',
+                    subtitle: themeModeLabel(_themeController.themeMode),
+                    onTap: () {
+                      Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute(builder: (_) => const ThemeSettingsScreen()));
+                    },
+                  ),
+                  const _MenuDivider(),
                   _ProfileMenuItem(
                     iconAsset: 'assets/images/personal_information.webp',
                     title: 'Personal Information',
@@ -362,11 +396,12 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 10),
       child: Text(
         text,
-        style: const TextStyle(color: _profilePrimary, fontWeight: FontWeight.w600, fontSize: 16),
+        style: TextStyle(color: colors.primary, fontWeight: FontWeight.w600, fontSize: 16),
       ),
     );
   }
@@ -389,22 +424,23 @@ class _UserSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(43),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+        border: Border.all(color: colors.borderStrong, width: 0.5),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 24.0,
-            backgroundColor: _profileAvatarBg,
+            backgroundColor: colors.avatarBackground,
             child: Text(
               initials,
-              style: const TextStyle(
-                color: _profilePrimary,
+              style: TextStyle(
+                color: colors.primary,
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
               ),
@@ -419,8 +455,8 @@ class _UserSummaryCard extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _profilePrimary,
+                  style: TextStyle(
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w400,
                     fontSize: 16,
                   ),
@@ -430,8 +466,8 @@ class _UserSummaryCard extends StatelessWidget {
                   email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _profileSubtitle,
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w400,
                     fontSize: 12,
                   ),
@@ -443,13 +479,13 @@ class _UserSummaryCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: isActive ? const Color(0xFFD9FCF0) : const Color(0xFFFFEBEE),
+              color: isActive ? colors.statusApprovedBackground : colors.errorSurface,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
               statusLabel,
               style: TextStyle(
-                color: isActive ? const Color(0xFF33594C) : const Color(0xFFC62828),
+                color: isActive ? colors.statusApprovedForeground : colors.error,
                 fontWeight: FontWeight.w500,
                 fontSize: 14,
               ),
@@ -468,11 +504,12 @@ class _MenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE8E8E8), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(children: children),
     );
@@ -484,28 +521,47 @@ class _MenuDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18.0),
-      child: const Divider(height: 2, thickness: 1, color: Color(0xFFEEEEEE)),
+      child: Divider(height: 2, thickness: 1, color: colors.divider),
     );
   }
 }
 
 class _ProfileMenuItem extends StatelessWidget {
   const _ProfileMenuItem({
-    required this.iconAsset,
+    this.iconAsset,
+    this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
-  });
+  }) : assert(iconAsset != null || icon != null);
 
-  final String iconAsset;
+  final String? iconAsset;
+  final IconData? icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
+  Widget _menuIcon(AppColors colors, Brightness brightness) {
+    if (icon != null) {
+      return Icon(icon, size: 20, color: colors.primary);
+    }
+    final image = Image.asset(iconAsset!, width: 20, height: 20, fit: BoxFit.contain);
+    if (brightness == Brightness.dark) {
+      return ColorFiltered(
+        colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+        child: image,
+      );
+    }
+    return image;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final brightness = Theme.of(context).brightness;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -517,10 +573,10 @@ class _ProfileMenuItem extends StatelessWidget {
               height: 32,
               width: 32,
               decoration: BoxDecoration(
-                color: Color(0xffE0EEFF),
+                color: colors.chipBackgroundAlt,
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: Center(child: Image.asset(iconAsset, width: 20, height: 20)),
+              child: Center(child: _menuIcon(colors, brightness)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -529,8 +585,8 @@ class _ProfileMenuItem extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: _profilePrimary,
+                    style: TextStyle(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w400,
                       fontSize: 16,
                     ),
@@ -538,8 +594,8 @@ class _ProfileMenuItem extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: _profileSubtitle,
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontWeight: FontWeight.w400,
                       fontSize: 12,
                       height: 1.3,
@@ -548,7 +604,7 @@ class _ProfileMenuItem extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF000000)),
+            Icon(Icons.chevron_right_rounded, color: colors.textPrimary),
           ],
         ),
       ),

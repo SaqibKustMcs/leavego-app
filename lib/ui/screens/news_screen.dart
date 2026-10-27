@@ -4,6 +4,7 @@ import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/news_response.dart';
 import 'package:leavego_app/ui/screens/create_news_screen.dart';
 import 'package:leavego_app/ui/screens/news_detail_screen.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -18,8 +19,6 @@ class NewsScreen extends StatefulWidget {
 }
 
 class _NewsScreenState extends State<NewsScreen> {
-  static const Color _primary = Color(0xFF173559);
-
   late final AppController _appController;
   late final ScrollCollapseFabController _fabScrollController;
 
@@ -76,31 +75,32 @@ class _NewsScreenState extends State<NewsScreen> {
     final created = await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (_) => const CreateNewsScreen()));
-    if (created == true && mounted) {
-      await _appController.loadNews(refresh: true);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('News published')));
-    }
+    if (created != true || !mounted) return;
+    await _appController.loadNews(refresh: true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('News published')));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     final items = _appController.newsItems;
     final loading = _appController.newsLoading;
     final error = _appController.newsError;
     final canCreateNews = AppRoles.canCreateNews(_appController.meData?.role);
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           'Company News',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w500,
             fontSize: 18,
           ),
@@ -114,6 +114,7 @@ class _NewsScreenState extends State<NewsScreen> {
                 label: 'Create News',
                 collapsed: _fabScrollController.collapsed,
                 onPressed: _openCreateNews,
+                backgroundColor: colors.fabBackground,
               ),
             )
           : null,
@@ -121,72 +122,77 @@ class _NewsScreenState extends State<NewsScreen> {
       body: AppFabScrollListener(
         controller: _fabScrollController,
         child: RefreshIndicator(
-        onRefresh: _onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(left: 4, bottom: 16),
-              child: Text(
-                'News & Update',
-                style: TextStyle(color: _primary, fontWeight: FontWeight.w500, fontSize: 18),
+          onRefresh: _onRefresh,
+          color: colors.primary,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 16),
+                child: Text(
+                  'News & Update',
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 18,
+                  ),
+                ),
               ),
-            ),
-            if (loading && items.isEmpty)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: AppLoader())
-            else if (error != null && items.isEmpty)
-              Text(
-                error,
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-              )
-            else if (items.isEmpty)
-              const Text(
-                'No news found.',
-                style: TextStyle(color: Color(0xFF747D7A), fontWeight: FontWeight.w500),
-              )
-            else ...[
-              if (loading)
-                const Padding(padding: EdgeInsets.only(bottom: 10), child: AppLoader(size: 22)),
-              ...List.generate(items.length, (index) {
-                final item = items[index];
-                return _NewsCard(
-                  item: item,
-                  index: index,
-                  formatDate: _formatDate,
-                  onTap: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => NewsDetailScreen(news: item))),
-                );
-              }),
-              if (_appController.newsHasMore) ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
-                  onPressed: _appController.newsLoadingMore ? null : _appController.loadMoreNews,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _primary,
-                    side: const BorderSide(color: _primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+              if (loading && items.isEmpty)
+                const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: AppLoader())
+              else if (error != null && items.isEmpty)
+                Text(
+                  error,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                )
+              else if (items.isEmpty)
+                Text(
+                  'No news found.',
+                  style: TextStyle(color: colors.textSecondary, fontWeight: FontWeight.w500),
+                )
+              else ...[
+                if (loading)
+                  const Padding(padding: EdgeInsets.only(bottom: 10), child: AppLoader(size: 22)),
+                ...List.generate(items.length, (index) {
+                  final item = items[index];
+                  return _NewsCard(
+                    item: item,
+                    index: index,
+                    formatDate: _formatDate,
+                    onTap: () => Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute(builder: (_) => NewsDetailScreen(news: item))),
+                  );
+                }),
+                if (_appController.newsHasMore) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: _appController.newsLoadingMore ? null : _appController.loadMoreNews,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.primary),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                      ),
+                    ),
+                    child: _appController.newsLoadingMore
+                        ? AppButtonLoader(color: colors.primary)
+                        : const Text('Load more'),
+                  ),
+                ],
+                if (_appController.newsError != null && items.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      _appController.newsError!,
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                     ),
                   ),
-                  child: _appController.newsLoadingMore
-                      ? const AppButtonLoader(color: _primary)
-                      : const Text('Load more'),
-                ),
               ],
-              if (_appController.newsError != null && items.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    _appController.newsError!,
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-                  ),
-                ),
             ],
-          ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -198,13 +204,21 @@ class _NewsCardTheme {
   final Color dotColor;
   final Color backgroundColor;
 
-  static const Color cardBorder = Color(0xFFEEF4F2);
-
-  static const List<_NewsCardTheme> cycle = [
+  static const List<_NewsCardTheme> lightCycle = [
     _NewsCardTheme(dotColor: Color(0xFF2E9B86), backgroundColor: Color(0x80EEFFF9)),
     _NewsCardTheme(dotColor: Color(0xFF173559), backgroundColor: Color(0x80E5F1FE)),
     _NewsCardTheme(dotColor: Color(0xFF7B61FF), backgroundColor: Color(0x80FAF6FF)),
   ];
+
+  static const List<_NewsCardTheme> darkCycle = [
+    _NewsCardTheme(dotColor: Color(0xFF4ADE80), backgroundColor: Color(0xFF142822)),
+    _NewsCardTheme(dotColor: Color(0xFF8EB4FF), backgroundColor: Color(0xFF1A3352)),
+    _NewsCardTheme(dotColor: Color(0xFFA78BFA), backgroundColor: Color(0xFF221A33)),
+  ];
+
+  static List<_NewsCardTheme> forContext(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark ? darkCycle : lightCycle;
+  }
 }
 
 class _NewsCard extends StatelessWidget {
@@ -223,7 +237,9 @@ class _NewsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = _NewsCardTheme.cycle[index % _NewsCardTheme.cycle.length];
+    final colors = AppColors.of(context);
+    final palettes = _NewsCardTheme.forContext(context);
+    final palette = palettes[index % palettes.length];
     final date = item.publishedAt ?? item.createdAt;
     final preview = item.content.trim().isEmpty ? '-' : item.content.trim();
 
@@ -251,7 +267,7 @@ class _NewsCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: palette.backgroundColor,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _NewsCardTheme.cardBorder, width: 0.5),
+                    border: Border.all(color: colors.border, width: 0.5),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
@@ -266,15 +282,15 @@ class _NewsCard extends StatelessWidget {
                                 item.title.isEmpty ? '-' : item.title,
                                 style: theme.textTheme.titleSmall?.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xff173559),
+                                  color: colors.textPrimary,
                                   fontSize: 14,
                                   height: 1.25,
                                 ),
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.chevron_right_rounded,
-                              color: Color(0xFF173559),
+                              color: colors.textPrimary,
                               size: 32,
                             ),
                           ],
@@ -286,7 +302,7 @@ class _NewsCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontSize: 14,
-                            color: const Color(0xFF090909),
+                            color: colors.textSecondary,
                             height: 1.4,
                             fontWeight: FontWeight.w400,
                           ),
@@ -297,7 +313,7 @@ class _NewsCard extends StatelessWidget {
                           child: Text(
                             formatDate(date),
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF999999),
+                              color: colors.textSecondary,
                               fontWeight: FontWeight.w500,
                               fontSize: 14,
                             ),

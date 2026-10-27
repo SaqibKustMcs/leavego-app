@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 class GlanceCompactStepperItem {
   const GlanceCompactStepperItem({
@@ -20,13 +21,13 @@ class GlanceCompactStepperList extends StatelessWidget {
 
   final List<GlanceCompactStepperItem> items;
 
-  static const Color _line = Color(0xFF173559);
   static const double _dotSize = 10;
   static const double _railWidth = 22;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
+    final lineColor = AppColors.of(context).primary;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -38,7 +39,7 @@ class GlanceCompactStepperList extends StatelessWidget {
                 left: (_railWidth - 1.5) / 2,
                 top: _dotSize / 2 + 2,
                 bottom: _dotSize / 2 + 2,
-                child: Container(width: 1.5, color: _line.withValues(alpha: 0.35)),
+                child: Container(width: 1.5, color: lineColor.withValues(alpha: 0.35)),
               ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,6 +81,7 @@ class _GlanceCompactStepperRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -97,7 +99,7 @@ class _GlanceCompactStepperRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: dotColor,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(color: colors.surface, width: 1.5),
                     boxShadow: [
                       BoxShadow(
                         color: dotColor.withValues(alpha: 0.35),
@@ -117,8 +119,8 @@ class _GlanceCompactStepperRow extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF000000),
+                    style: TextStyle(
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                       height: 1.25,
@@ -127,8 +129,8 @@ class _GlanceCompactStepperRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: Color(0xFF6A778B),
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontWeight: FontWeight.w400,
                       fontSize: 11,
                       height: 1.2,

@@ -3,7 +3,7 @@ import 'package:leavego_app/services/session_storage.dart';
 import 'package:leavego_app/ui/screens/login_screen.dart';
 import 'package:leavego_app/ui/screens/main_screen.dart';
 import 'package:leavego_app/ui/screens/onboarding_screen.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -91,8 +91,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Scaffold(
-      backgroundColor: AppTheme.authFlowBackground,
+      backgroundColor: colors.authFlowBackground,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -112,7 +113,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 child: Text(
                   'TaskBulls',
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppTheme.navy,
+                    color: colors.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 32,
                     letterSpacing: -0.5,

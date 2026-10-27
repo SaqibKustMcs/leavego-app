@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/leave_detail_response.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/utils/app_roles.dart';
@@ -19,7 +19,6 @@ class LeaveDetailScreen extends StatefulWidget {
 }
 
 class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
-  static const Color _primary = Color(0xFF173559);
   static const String _iconEmployee = 'assets/images/employee_name_leave.webp';
   static const String _iconDepartment = 'assets/images/department_name_leave.webp';
   static const String _iconLeaveType = 'assets/images/leave_type.webp';
@@ -245,8 +244,9 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: ListView(
           physics: const ClampingScrollPhysics(),
@@ -254,13 +254,13 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
           children: [
             Row(
               children: [
-                const AppBackButton(color: _primary),
+                AppBackButton(color: colors.primary),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     'Leave Detail',
                     style: theme.textTheme.titleMedium?.copyWith(
-                      color: Color(0xff000000),
+                      color: colors.appBarForeground,
                       fontWeight: FontWeight.w500,
                       fontSize: 18,
                     ),
@@ -412,7 +412,11 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                       Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        color: colors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(color: colors.border, width: 0.5),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(14),
                           child: Column(
@@ -420,14 +424,14 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                             children: [
                               Text(
                                 'Take Action',
-                                style: theme.textTheme.labelLarge?.copyWith(color: AppTheme.navy),
+                                style: theme.textTheme.labelLarge?.copyWith(color: colors.textPrimary),
                               ),
                               const SizedBox(height: 8),
                               RadioListTile<String>(
                                 value: 'approve',
                                 groupValue: _selectedApprovalAction,
                                 contentPadding: EdgeInsets.zero,
-                                activeColor: AppTheme.navy,
+                                activeColor: colors.primary,
                                 title: const Text('Approve'),
                                 onChanged: _appController.approvalActionLoading
                                     ? null
@@ -443,7 +447,7 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                                 value: 'reject',
                                 groupValue: _selectedApprovalAction,
                                 contentPadding: EdgeInsets.zero,
-                                activeColor: AppTheme.navy,
+                                activeColor: colors.primary,
                                 title: const Text('Reject'),
                                 onChanged: _appController.approvalActionLoading
                                     ? null
@@ -472,8 +476,12 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                                   onPressed: _appController.approvalActionLoading
                                       ? null
                                       : () => _submitApprovalAction(requestId: leave.id),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: colors.primary,
+                                    foregroundColor: colors.textOnPrimary,
+                                  ),
                                   child: _appController.approvalActionLoading
-                                      ? const AppButtonLoader()
+                                      ? AppButtonLoader(color: colors.textOnPrimary)
                                       : Text(
                                           _selectedApprovalAction == 'reject'
                                               ? 'Submit Rejection'
@@ -488,7 +496,11 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                     Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      color: colors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: colors.border, width: 0.5),
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
@@ -496,7 +508,7 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                           children: [
                             Text(
                               'Approval History',
-                              style: theme.textTheme.labelLarge?.copyWith(color: AppTheme.navy),
+                              style: theme.textTheme.labelLarge?.copyWith(color: colors.textPrimary),
                             ),
                             const SizedBox(height: 8),
                             if (data.approvals.isEmpty)
@@ -509,9 +521,9 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                                     width: double.infinity,
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF7F9FE),
+                                      color: colors.surfaceVariant,
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: const Color(0xFFE3EAF8)),
+                                      border: Border.all(color: colors.border),
                                     ),
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,14 +533,14 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                                           children: [
                                             _MiniPill(
                                               text: _capitalize(approval.stage),
-                                              bg: const Color(0xFFDCE7FF),
-                                              fg: AppTheme.navy,
+                                              bg: colors.chipBackground,
+                                              fg: colors.primary,
                                             ),
                                             const SizedBox(width: 6),
                                             _MiniPill(
                                               text: _capitalize(approval.action),
-                                              bg: const Color(0xFFDFF5E2),
-                                              fg: const Color(0xFF1B5E20),
+                                              bg: colors.statusApprovedBackground,
+                                              fg: colors.statusApprovedForeground,
                                             ),
                                           ],
                                         ),
@@ -566,15 +578,16 @@ class _SectionHeading extends StatelessWidget {
 
   final String title;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Text(
       title,
-      style: Theme.of(
-        context,
-      ).textTheme.titleSmall?.copyWith(color: _primary, fontWeight: FontWeight.w600, fontSize: 16),
+      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+        color: colors.textPrimary,
+        fontWeight: FontWeight.w600,
+        fontSize: 16,
+      ),
     );
   }
 }
@@ -595,11 +608,12 @@ class _LeaveInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Color(0xffFFFFFF),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Column(
         children: [
@@ -607,7 +621,7 @@ class _LeaveInfoCard extends StatelessWidget {
             if (i > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10.0),
-                child: const Divider(height: 1, thickness: 0.5, color: Color(0xFFEEF4F2)),
+                child: Divider(height: 1, thickness: 0.5, color: colors.divider),
               ),
             _LeaveInfoRow(row: rows[i]),
           ],
@@ -622,35 +636,43 @@ class _LeaveInfoRow extends StatelessWidget {
 
   final _LeaveInfoRowData row;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final icon = row.iconAsset == null
+        ? null
+        : Image.asset(row.iconAsset!, width: 20, height: 20, fit: BoxFit.contain);
     final content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (row.iconAsset != null)
+          if (icon != null)
             Container(
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: const Color(0xFFE4F1FE),
+                color: colors.chipBackgroundAlt,
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
-              child: Image.asset(row.iconAsset!, width: 20, height: 20, fit: BoxFit.contain),
+              child: isDark
+                  ? ColorFiltered(
+                      colorFilter: ColorFilter.mode(colors.primary, BlendMode.srcIn),
+                      child: icon,
+                    )
+                  : icon,
             ),
-          if (row.iconAsset != null) const SizedBox(width: 12),
+          if (icon != null) const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   row.label,
-                  style: const TextStyle(
-                    color: Color(0xFF999999),
+                  style: TextStyle(
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w400,
                     fontSize: 12,
                   ),
@@ -659,12 +681,12 @@ class _LeaveInfoRow extends StatelessWidget {
                 Text(
                   row.value,
                   style: TextStyle(
-                    color: _primary,
+                    color: colors.textPrimary,
                     fontWeight: FontWeight.w400,
                     fontSize: 16,
                     height: 1.3,
                     decoration: row.onTap != null ? TextDecoration.underline : null,
-                    decorationColor: _primary.withValues(alpha: 0.35),
+                    decorationColor: colors.link.withValues(alpha: 0.65),
                   ),
                 ),
               ],
@@ -695,12 +717,13 @@ class _LeaveStatusPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       decoration: BoxDecoration(
-        color: const Color(0xFFE9FFF7),
+        color: colors.leaveMintPanel,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFEF9EE), width: 0.5),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -708,8 +731,7 @@ class _LeaveStatusPanel extends StatelessWidget {
           Expanded(
             child: _LeaveStatusColumn(label: primaryLabel, status: primaryStatus),
           ),
-          Container(height: 50, width: 0.2, color: Color(0xff999999)),
-
+          Container(height: 50, width: 0.2, color: colors.divider),
           Expanded(
             child: _LeaveStatusColumn(label: 'Final', status: finalStatus),
           ),
@@ -725,30 +747,32 @@ class _LeaveStatusColumn extends StatelessWidget {
   final String label;
   final String status;
 
-  static const Color _primary = Color(0xFF173559);
-
-  Color _statusColor(String value) {
+  Color _statusColor(AppColors colors, String value) {
     final lower = value.toLowerCase();
-    if (lower == 'approved') return const Color(0xFF1B5E20);
-    if (lower == 'rejected') return const Color(0xFF8B1D18);
-    if (lower.contains('pending')) return const Color(0xFFE65100);
-    return _primary;
+    if (lower == 'approved') return colors.statusApprovedForeground;
+    if (lower == 'rejected') return colors.error;
+    if (lower.contains('pending')) return colors.statusPendingForeground;
+    return colors.primary;
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
-
       children: [
         Text(
           label,
-          style: const TextStyle(color: _primary, fontWeight: FontWeight.w400, fontSize: 16),
+          style: TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w400, fontSize: 16),
         ),
         const SizedBox(height: 6),
         Text(
           status,
-          style: TextStyle(color: _statusColor(status), fontWeight: FontWeight.w400, fontSize: 12),
+          style: TextStyle(
+            color: _statusColor(colors, status),
+            fontWeight: FontWeight.w400,
+            fontSize: 12,
+          ),
         ),
       ],
     );

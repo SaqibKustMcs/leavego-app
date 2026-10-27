@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/users_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -16,8 +17,6 @@ class CreateEmployeeScreen extends StatefulWidget {
 }
 
 class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
-  static const Color _primary = Color(0xFF173559);
-  static const Color _fieldBorder = Color(0xFFEEF4F2);
   static const double _fieldHeight = 54;
   static const double _fieldRadius = 8;
   static const double _fieldBorderWidth = 0.5;
@@ -96,24 +95,29 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
         .join(' ');
   }
 
-  InputDecoration _fieldDecoration({String? hint, String? label, Widget? suffixIcon}) {
+  InputDecoration _fieldDecoration({
+    required AppColors colors,
+    String? hint,
+    String? label,
+    Widget? suffixIcon,
+  }) {
     final borderRadius = BorderRadius.circular(_fieldRadius);
-    final border = BorderSide(color: _fieldBorder, width: _fieldBorderWidth);
-    final focusedBorder = BorderSide(color: _primary, width: 1);
+    final border = BorderSide(color: colors.inputBorder, width: _fieldBorderWidth);
+    final focusedBorder = BorderSide(color: colors.inputBorderFocused, width: 1);
+    final labelStyle = TextStyle(
+      color: colors.textSecondary,
+      fontWeight: FontWeight.w500,
+      fontSize: 14,
+    );
 
     return InputDecoration(
       hintText: hint,
       labelText: label,
-      hintStyle: const TextStyle(color: Color(0xFF6E6E6E), fontWeight: FontWeight.w400),
-
-      labelStyle: const TextStyle(
-        color: Color(0xFF6E6E6E),
-        fontWeight: FontWeight.w500,
-        fontSize: 14,
-      ),
-      floatingLabelStyle: const TextStyle(color: Color(0xff6E6E6E), fontWeight: FontWeight.w500),
+      hintStyle: TextStyle(color: colors.textHint, fontWeight: FontWeight.w400),
+      labelStyle: labelStyle,
+      floatingLabelStyle: labelStyle,
       filled: true,
-      fillColor: Color(0xffFFFFFF),
+      fillColor: colors.inputFill,
       isDense: true,
       suffixIcon: suffixIcon,
       border: OutlineInputBorder(borderRadius: borderRadius, borderSide: border),
@@ -237,6 +241,8 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(fontSize: 16, height: 1.2, color: colors.textPrimary);
     final departments = _appController.departments.where((d) => d.isActive).toList();
     final departmentsLoading = _appController.departmentsLoading;
     final departmentsError = _appController.departmentsError;
@@ -248,17 +254,16 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
-
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(color: _primary),
+        leading: AppBackButton(color: colors.primary),
         title: Text(
           _isEditing ? 'Edit User' : 'Create User',
           style: theme.textTheme.titleMedium?.copyWith(
-            color: Colors.black,
+            color: colors.appBarForeground,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),
@@ -273,8 +278,9 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
               child: TextField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
-                style: const TextStyle(fontSize: 16, height: 1.2),
-                decoration: _fieldDecoration(hint: 'Name'),
+                style: fieldStyle,
+                cursorColor: colors.primary,
+                decoration: _fieldDecoration(colors: colors, hint: 'Name'),
                 onChanged: (_) {
                   if (_nameError != null) setState(() => _nameError = null);
                 },
@@ -287,8 +293,8 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                 child: TextField(
                   controller: _emailController,
                   enabled: false,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
-                  decoration: _fieldDecoration(hint: 'Email'),
+                  style: fieldStyle,
+                  decoration: _fieldDecoration(colors: colors, hint: 'Email'),
                 ),
               )
             else
@@ -297,8 +303,9 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
-                  decoration: _fieldDecoration(hint: 'Email'),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
+                  decoration: _fieldDecoration(colors: colors, hint: 'Email'),
                   onChanged: (_) {
                     if (_emailError != null) setState(() => _emailError = null);
                   },
@@ -311,15 +318,17 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                 child: TextField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
-                  style: const TextStyle(fontSize: 16, height: 1.2),
+                  style: fieldStyle,
+                  cursorColor: colors.primary,
                   decoration: _fieldDecoration(
+                    colors: colors,
                     hint: 'Password',
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
-                        color: _primary,
+                        color: colors.primary,
                         size: 22,
                       ),
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -337,8 +346,9 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
               child: TextField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                style: const TextStyle(fontSize: 16, height: 1.2),
-                decoration: _fieldDecoration(hint: 'Phone (optional)'),
+                style: fieldStyle,
+                cursorColor: colors.primary,
+                decoration: _fieldDecoration(colors: colors, hint: 'Phone (optional)'),
               ),
             ),
             const SizedBox(height: 20),
@@ -346,8 +356,10 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
               child: DropdownButtonFormField<String>(
                 value: _selectedRole,
                 isExpanded: true,
-                decoration: _fieldDecoration(label: 'Role'),
-                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _primary, size: 30),
+                dropdownColor: colors.surface,
+                decoration: _fieldDecoration(colors: colors, label: 'Role'),
+                icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.primary, size: 30),
+                style: TextStyle(fontSize: 14, color: colors.textPrimary, fontWeight: FontWeight.w400),
                 items: _roles
                     .map(
                       (role) => DropdownMenuItem(
@@ -356,7 +368,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                           _toLabel(role),
                           style: TextStyle(
                             fontSize: 14,
-                            color: _primary,
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
@@ -380,7 +392,11 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                     departmentsError,
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                   ),
-                  TextButton(onPressed: _appController.loadDepartments, child: const Text('Retry')),
+                  TextButton(
+                    onPressed: _appController.loadDepartments,
+                    style: TextButton.styleFrom(foregroundColor: colors.primary),
+                    child: const Text('Retry'),
+                  ),
                 ],
               )
             else
@@ -388,12 +404,19 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                 child: DropdownButtonFormField<int>(
                   value: selectedDepartmentId,
                   isExpanded: true,
-                  decoration: _fieldDecoration(label: 'Department'),
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _primary),
+                  dropdownColor: colors.surface,
+                  decoration: _fieldDecoration(colors: colors, label: 'Department'),
+                  icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.primary),
+                  style: TextStyle(fontSize: 14, color: colors.textPrimary),
                   items: departments
                       .map(
-                        (department) =>
-                            DropdownMenuItem(value: department.id, child: Text(department.name)),
+                        (department) => DropdownMenuItem(
+                          value: department.id,
+                          child: Text(
+                            department.name,
+                            style: TextStyle(color: colors.textPrimary),
+                          ),
+                        ),
                       )
                       .toList(),
                   onChanged: (value) {
@@ -413,10 +436,10 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Active',
                         style: TextStyle(
-                          color: _primary,
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                         ),
@@ -425,7 +448,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                       Text(
                         _isActive ? 'User can sign in' : 'User is inactive',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xff747D7A),
+                          color: colors.textSecondary,
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
                         ),
@@ -441,10 +464,10 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                     child: Switch(
                       value: _isActive,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      activeTrackColor: const Color(0xFF55957F),
-                      activeThumbColor: Colors.white,
-                      inactiveTrackColor: const Color(0xFFD1D5DB),
-                      inactiveThumbColor: Colors.white,
+                      activeTrackColor: colors.tabSelected,
+                      activeThumbColor: colors.tabSelectedForeground,
+                      inactiveTrackColor: colors.tabInactive,
+                      inactiveThumbColor: colors.surface,
                       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                       onChanged: (value) => setState(() => _isActive = value),
                     ),
@@ -468,9 +491,9 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
             FilledButton(
               onPressed: submitting || departmentsLoading || departments.isEmpty ? null : _submit,
               style: FilledButton.styleFrom(
-                backgroundColor: _primary,
-                disabledBackgroundColor: _primary.withValues(alpha: 0.6),
-                foregroundColor: Colors.white,
+                backgroundColor: colors.primary,
+                disabledBackgroundColor: colors.primary.withValues(alpha: 0.6),
+                foregroundColor: colors.textOnPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.controlRadius),
@@ -478,7 +501,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
                 elevation: 0,
               ),
               child: submitting
-                  ? const AppButtonLoader(size: 22)
+                  ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                   : Text(
                       _isEditing ? 'Update User' : 'Create User',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),

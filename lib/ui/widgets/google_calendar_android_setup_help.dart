@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:leavego_app/config/google_calendar_config.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 /// Shown on Android when [GoogleCalendarConfig.webClientId] is missing.
 class GoogleCalendarAndroidSetupHelp extends StatelessWidget {
@@ -19,6 +20,7 @@ class GoogleCalendarAndroidSetupHelp extends StatelessWidget {
     if (!shouldShow) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
+    final colors = AppColors.of(context);
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
@@ -39,13 +41,13 @@ class GoogleCalendarAndroidSetupHelp extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             '1. Open Google Cloud Console → project 196388059648 → APIs & Services → Credentials.\n'
             '2. Edit your Android OAuth client → add SHA-1 and SHA-256 below → package com.devbay.taskbulls.\n'
             '3. Create OAuth client → type Web application → copy the Client ID.\n'
             '4. Put that Web Client ID in lib/config/google_calendar_config.dart as GOOGLE_OAUTH_WEB_CLIENT_ID defaultValue (or ask your developer).\n'
             '5. Rebuild the app (full restart, not hot reload).',
-            style: TextStyle(fontSize: 12, height: 1.45, color: Color(0xFF333333)),
+            style: TextStyle(fontSize: 12, height: 1.45, color: colors.textPrimary),
           ),
           const SizedBox(height: 12),
           _CopyRow(label: 'Debug SHA-1', value: debugSha1),
@@ -54,7 +56,7 @@ class GoogleCalendarAndroidSetupHelp extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'Android client ID (already in app): ${GoogleCalendarConfig.androidClientId ?? "—"}',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF666666)),
+            style: TextStyle(fontSize: 11, color: colors.textSecondary),
           ),
         ],
       ),
@@ -70,13 +72,14 @@ class _CopyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: RichText(
             text: TextSpan(
-              style: const TextStyle(fontSize: 11, color: Color(0xFF444444), height: 1.3),
+              style: TextStyle(fontSize: 11, color: colors.textPrimary, height: 1.3),
               children: [
                 TextSpan(text: '$label: ', style: const TextStyle(fontWeight: FontWeight.w600)),
                 TextSpan(text: value, style: const TextStyle(fontFamily: 'monospace')),
@@ -88,7 +91,7 @@ class _CopyRow extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          icon: const Icon(Icons.copy_rounded, size: 18),
+          icon: Icon(Icons.copy_rounded, size: 18, color: colors.primary),
           onPressed: () {
             Clipboard.setData(ClipboardData(text: value));
             ScaffoldMessenger.of(context).showSnackBar(

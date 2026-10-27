@@ -4,6 +4,7 @@ import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/departments_response.dart';
 import 'package:leavego_app/models/tasks_response.dart';
 import 'package:leavego_app/models/users_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -248,14 +249,37 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
       _selectedDepartmentId = null;
     }
 
+    final colors = AppColors.of(context);
+    final fieldStyle = TextStyle(color: colors.textPrimary, fontSize: 14);
+
+    InputDecoration fieldDec({required String label, String? hint, String? error, Widget? suffix}) {
+      return InputDecoration(
+        labelText: label,
+        hintText: hint,
+        errorText: error,
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: colors.inputFill,
+        labelStyle: TextStyle(color: colors.textSecondary),
+        hintStyle: TextStyle(color: colors.textHint),
+      );
+    }
+
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Edit Task'),
-        leading: const AppBackButton(),
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.black,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        title: Text(
+          'Edit Task',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: colors.appBarForeground,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        leading: AppBackButton(color: colors.primary),
+        centerTitle: false,
       ),
       body: SafeArea(
         child: ListView(
@@ -265,15 +289,9 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
+                border: Border.all(color: colors.border, width: 0.5),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,13 +300,13 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                     'Update Task',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: Colors.black,
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Edit task info, assignment, status, and dates.',
-                    style: theme.textTheme.bodySmall?.copyWith(color: const Color(0xFF6A778B)),
+                    style: theme.textTheme.bodySmall?.copyWith(color: colors.textSecondary),
                   ),
                   if (_appController.usersLoading || _appController.departmentsLoading)
                     const Padding(
@@ -299,7 +317,7 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                   Text(
                     'Task Type: ${_toLabel(widget.task.taskType)}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF6A778B),
+                      color: colors.textSecondary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -307,10 +325,12 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                   Obx(
                     () => TextField(
                       controller: _titleController,
+                      style: fieldStyle,
+                      cursorColor: colors.primary,
                       onChanged: (_) => titleError.value = '',
-                      decoration: InputDecoration(
-                        labelText: 'Title',
-                        errorText: titleError.value.isEmpty ? null : titleError.value,
+                      decoration: fieldDec(
+                        label: 'Title',
+                        error: titleError.value.isEmpty ? null : titleError.value,
                       ),
                     ),
                   ),
@@ -320,9 +340,11 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                       controller: _descriptionController,
                       maxLines: 3,
                       onChanged: (_) => descriptionError.value = '',
-                      decoration: InputDecoration(
-                        labelText: 'Description',
-                        errorText: descriptionError.value.isEmpty ? null : descriptionError.value,
+                      style: fieldStyle,
+                      cursorColor: colors.primary,
+                      decoration: fieldDec(
+                        label: 'Description',
+                        error: descriptionError.value.isEmpty ? null : descriptionError.value,
                       ),
                     ),
                   ),
@@ -330,11 +352,13 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                   Obx(
                     () => DropdownButtonFormField<String>(
                       value: _selectedPriority,
+                      dropdownColor: colors.surface,
+                      style: fieldStyle,
                       items: _priorities
                           .map(
                             (value) => DropdownMenuItem<String>(
                               value: value,
-                              child: Text(_toLabel(value)),
+                              child: Text(_toLabel(value), style: fieldStyle),
                             ),
                           )
                           .toList(),
@@ -342,9 +366,9 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                         setState(() => _selectedPriority = value);
                         priorityError.value = '';
                       },
-                      decoration: InputDecoration(
-                        labelText: 'Priority',
-                        errorText: priorityError.value.isEmpty ? null : priorityError.value,
+                      decoration: fieldDec(
+                        label: 'Priority',
+                        error: priorityError.value.isEmpty ? null : priorityError.value,
                       ),
                     ),
                   ),
@@ -352,11 +376,13 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                   Obx(
                     () => DropdownButtonFormField<String>(
                       value: _selectedStatus,
+                      dropdownColor: colors.surface,
+                      style: fieldStyle,
                       items: _statuses
                           .map(
                             (value) => DropdownMenuItem<String>(
                               value: value,
-                              child: Text(_toLabel(value)),
+                              child: Text(_toLabel(value), style: fieldStyle),
                             ),
                           )
                           .toList(),
@@ -364,9 +390,9 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                         setState(() => _selectedStatus = value);
                         statusError.value = '';
                       },
-                      decoration: InputDecoration(
-                        labelText: 'Status',
-                        errorText: statusError.value.isEmpty ? null : statusError.value,
+                      decoration: fieldDec(
+                        label: 'Status',
+                        error: statusError.value.isEmpty ? null : statusError.value,
                       ),
                     ),
                   ),
@@ -374,11 +400,13 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                   Obx(
                     () => DropdownButtonFormField<String>(
                       value: _selectedAssignedTo,
+                      dropdownColor: colors.surface,
+                      style: fieldStyle,
                       items: users
                           .map(
                             (user) => DropdownMenuItem<String>(
                               value: user.id.toString(),
-                              child: Text('${user.name} • ${user.role}'),
+                              child: Text('${user.name} • ${user.role}', style: fieldStyle),
                             ),
                           )
                           .toList(),
@@ -386,9 +414,9 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                         setState(() => _selectedAssignedTo = value);
                         assignedToError.value = '';
                       },
-                      decoration: InputDecoration(
-                        labelText: 'Assign To',
-                        errorText: assignedToError.value.isEmpty ? null : assignedToError.value,
+                      decoration: fieldDec(
+                        label: 'Assign To',
+                        error: assignedToError.value.isEmpty ? null : assignedToError.value,
                       ),
                     ),
                   ),
@@ -396,11 +424,13 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                   Obx(
                     () => DropdownButtonFormField<String>(
                       value: _selectedDepartmentId,
+                      dropdownColor: colors.surface,
+                      style: fieldStyle,
                       items: departments
                           .map(
                             (department) => DropdownMenuItem<String>(
                               value: department.id.toString(),
-                              child: Text(department.name),
+                              child: Text(department.name, style: fieldStyle),
                             ),
                           )
                           .toList(),
@@ -408,9 +438,9 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                         setState(() => _selectedDepartmentId = value);
                         departmentError.value = '';
                       },
-                      decoration: InputDecoration(
-                        labelText: 'Department',
-                        errorText: departmentError.value.isEmpty ? null : departmentError.value,
+                      decoration: fieldDec(
+                        label: 'Department',
+                        error: departmentError.value.isEmpty ? null : departmentError.value,
                       ),
                     ),
                   ),
@@ -423,11 +453,12 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                         startDateError.value = '';
                         await _pickDate(controller: _startDateController);
                       },
-                      decoration: InputDecoration(
-                        labelText: 'Start Date',
-                        hintText: 'YYYY-MM-DD',
-                        suffixIcon: const Icon(Icons.calendar_today_outlined),
-                        errorText: startDateError.value.isEmpty ? null : startDateError.value,
+                      style: fieldStyle,
+                      decoration: fieldDec(
+                        label: 'Start Date',
+                        hint: 'YYYY-MM-DD',
+                        suffix: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
+                        error: startDateError.value.isEmpty ? null : startDateError.value,
                       ),
                     ),
                   ),
@@ -441,11 +472,12 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                         final start = _tryParseDate(_startDateController.text);
                         await _pickDate(controller: _dueDateController, firstDate: start);
                       },
-                      decoration: InputDecoration(
-                        labelText: 'End Date',
-                        hintText: 'YYYY-MM-DD',
-                        suffixIcon: const Icon(Icons.calendar_today_outlined),
-                        errorText: dueDateError.value.isEmpty ? null : dueDateError.value,
+                      style: fieldStyle,
+                      decoration: fieldDec(
+                        label: 'End Date',
+                        hint: 'YYYY-MM-DD',
+                        suffix: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
+                        error: dueDateError.value.isEmpty ? null : dueDateError.value,
                       ),
                     ),
                   ),
@@ -455,29 +487,29 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                       controller: _estimatedHoursController,
                       keyboardType: TextInputType.number,
                       onChanged: (_) => estimatedHoursError.value = '',
-                      decoration: InputDecoration(
-                        labelText: 'Estimated Hours',
-                        errorText: estimatedHoursError.value.isEmpty
-                            ? null
-                            : estimatedHoursError.value,
+                      style: fieldStyle,
+                      cursorColor: colors.primary,
+                      decoration: fieldDec(
+                        label: 'Estimated Hours',
+                        error: estimatedHoursError.value.isEmpty ? null : estimatedHoursError.value,
                       ),
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [AppTheme.navy, AppTheme.lightNavy]),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
                     child: FilledButton(
                       onPressed: _appController.updateTaskLoading ? null : _submit,
                       style: FilledButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        minimumSize: const Size(double.infinity, 50),
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.textOnPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                        ),
                       ),
                       child: _appController.updateTaskLoading
-                          ? const AppButtonLoader(size: 22)
+                          ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                           : const Text('Update Task'),
                     ),
                   ),

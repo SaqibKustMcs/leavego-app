@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:leavego_app/models/google_calendar_response.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-const Color _primary = Color(0xFF173559);
-const Color _muted = Color(0xFF999999);
 
 class GoogleCalendarEventTile extends StatelessWidget {
   const GoogleCalendarEventTile({
@@ -65,11 +63,12 @@ class GoogleCalendarEventTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final timeLabel = _timeRangeLabel();
     final dateLabel = _dateLabel();
 
     return Material(
-      color: Colors.white,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(compact ? 10 : 12),
       child: InkWell(
         onTap: onTap ?? (event.htmlLink != null ? _openLink : null),
@@ -78,7 +77,7 @@ class GoogleCalendarEventTile extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 16, vertical: compact ? 12 : 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(compact ? 10 : 12),
-            border: Border.all(color: const Color(0xFFEEEEEE), width: 0.5),
+            border: Border.all(color: colors.border, width: 0.5),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,7 +86,7 @@ class GoogleCalendarEventTile extends StatelessWidget {
                 width: 4,
                 height: compact ? 48 : 56,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF4285F4),
+                  color: colors.googleBrand,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -101,7 +100,7 @@ class GoogleCalendarEventTile extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: _primary,
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w600,
                         fontSize: compact ? 14 : 16,
                       ),
@@ -109,8 +108,14 @@ class GoogleCalendarEventTile extends StatelessWidget {
                     if (timeLabel.isNotEmpty || dateLabel.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        compact && timeLabel.isNotEmpty ? timeLabel : '$dateLabel${timeLabel.isNotEmpty ? ' · $timeLabel' : ''}',
-                        style: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w500),
+                        compact && timeLabel.isNotEmpty
+                            ? timeLabel
+                            : '$dateLabel${timeLabel.isNotEmpty ? ' · $timeLabel' : ''}',
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                     if (!compact && event.location != null && event.location!.isNotEmpty) ...[
@@ -119,14 +124,18 @@ class GoogleCalendarEventTile extends StatelessWidget {
                         event.location!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: _muted, fontSize: 12),
+                        style: TextStyle(color: colors.textSecondary, fontSize: 12),
                       ),
                     ],
                   ],
                 ),
               ),
               if (event.htmlLink != null)
-                Icon(Icons.open_in_new_rounded, size: 18, color: _primary.withValues(alpha: 0.6)),
+                Icon(
+                  Icons.open_in_new_rounded,
+                  size: 18,
+                  color: colors.primary.withValues(alpha: 0.6),
+                ),
             ],
           ),
         ),

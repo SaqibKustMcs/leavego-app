@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 /// Empty state for Today's Glance tasks or meetings (same illustration).
 class TodayGlanceEmptyTasks extends StatelessWidget {
@@ -15,21 +16,28 @@ class TodayGlanceEmptyTasks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final image = Image.asset(
+      asset,
+      width: compact ? 128 : 220,
+      height: compact ? 96 : 160,
+      fit: BoxFit.contain,
+    );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset(
-          asset,
-          width: compact ? 128 : 220,
-          height: compact ? 96 : 160,
-          fit: BoxFit.contain,
-        ),
+        if (isDark)
+          Opacity(opacity: 0.92, child: image)
+        else
+          image,
         SizedBox(height: compact ? 8 : 12),
         Text(
           message,
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: const Color(0xFF6A778B),
+            color: colors.textSecondary,
             fontSize: compact ? 13 : 14,
             fontWeight: FontWeight.w400,
           ),

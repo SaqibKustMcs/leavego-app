@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leavego_app/ui/models/today_glance_tab.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 
 /// Tasks / Meetings toggle shared by home dropdown and Today's Glance detail.
 class TodayGlanceTabSwitcher extends StatelessWidget {
@@ -14,8 +15,6 @@ class TodayGlanceTabSwitcher extends StatelessWidget {
   final ValueChanged<TodayGlanceTab> onChanged;
   final bool compact;
 
-  static const Color _inactiveBg = Color(0xFFE4F1FE);
-
   @override
   Widget build(BuildContext context) {
     if (compact) {
@@ -26,7 +25,6 @@ class TodayGlanceTabSwitcher extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        // color: _inactiveBg,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -36,7 +34,7 @@ class TodayGlanceTabSwitcher extends StatelessWidget {
             selected: selected == TodayGlanceTab.tasks,
             onTap: () => onChanged(TodayGlanceTab.tasks),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           _Segment(
             label: TodayGlanceTab.meetings.label,
             selected: selected == TodayGlanceTab.meetings,
@@ -55,10 +53,9 @@ class _Segment extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -69,13 +66,13 @@ class _Segment extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? _primary : Color(0xffEDF6FE),
+            color: selected ? colors.primary : colors.progressTrack,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : _primary,
+              color: selected ? colors.textOnPrimary : colors.primary,
               fontWeight: FontWeight.w500,
               fontSize: 15,
             ),
@@ -92,15 +89,18 @@ class _CompactGlanceDropdown extends StatelessWidget {
   final TodayGlanceTab selected;
   final ValueChanged<TodayGlanceTab> onChanged;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     return PopupMenuButton<TodayGlanceTab>(
       initialValue: selected,
       onSelected: onChanged,
       offset: const Offset(0, 40),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: colors.border, width: 0.5),
+      ),
       itemBuilder: (context) {
         return TodayGlanceTab.values
             .map(
@@ -110,7 +110,7 @@ class _CompactGlanceDropdown extends StatelessWidget {
                   tab.label,
                   style: TextStyle(
                     fontWeight: tab == selected ? FontWeight.w700 : FontWeight.w500,
-                    color: _primary,
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
@@ -120,20 +120,20 @@ class _CompactGlanceDropdown extends StatelessWidget {
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: _primary, borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: colors.primary, borderRadius: BorderRadius.circular(8)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               selected.label,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: colors.textOnPrimary,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),
             ),
             const SizedBox(width: 2),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 18),
+            Icon(Icons.keyboard_arrow_down_rounded, color: colors.textOnPrimary, size: 18),
           ],
         ),
       ),

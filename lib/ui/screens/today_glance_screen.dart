@@ -6,7 +6,7 @@ import 'package:leavego_app/controllers/app_controller.dart';
 import 'package:leavego_app/models/tasks_response.dart';
 import 'package:leavego_app/ui/models/today_glance_tab.dart';
 import 'package:leavego_app/ui/screens/task_detail_screen.dart';
-import 'package:leavego_app/ui/theme/app_theme.dart';
+import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/today_glance_meetings_body.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
@@ -26,8 +26,6 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
   late final AppController _appController;
   late final ScrollController _scrollController;
 
-  static const Color _primary = Color(0xFF173559);
-
   @override
   void initState() {
     super.initState();
@@ -37,6 +35,11 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
     if (_appController.myTodayTasks.isEmpty && !_appController.myTodayTasksLoading) {
       _appController.loadMyTodayTasks(refresh: true, applyPriorityFilter: false);
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_appController.todayGlanceTab == TodayGlanceTab.meetings) {
+        unawaited(_prepareMeetingsGlance());
+      }
+    });
   }
 
   void _onScroll() {
@@ -137,21 +140,27 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final theme = Theme.of(context);
     final tab = _appController.todayGlanceTab;
     final tasks = _appController.myTodayTasks;
     final loading = _appController.myTodayTasksLoading;
     final error = _appController.myTodayTasksError;
 
     return Scaffold(
-      backgroundColor: AppTheme.appBackground,
+      backgroundColor: colors.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: AppTheme.appBackground,
+        backgroundColor: colors.scaffoldBackground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: const AppBackButton(),
-        title: const Text(
+        leading: AppBackButton(color: colors.appBarForeground),
+        title: Text(
           'Today’s Glance',
-          style: TextStyle(color: _primary, fontWeight: FontWeight.w700, fontSize: 18),
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: colors.appBarForeground,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
         ),
         centerTitle: false,
       ),
@@ -178,6 +187,7 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
                   )
                 : RefreshIndicator(
                     onRefresh: _onRefresh,
+                    color: colors.primary,
                     child: _TasksGlanceList(
                       scrollController: _scrollController,
                       tasks: tasks,
@@ -232,11 +242,16 @@ class _TasksGlanceList extends StatelessWidget {
     }
 
     if (error != null && tasks.isEmpty) {
+      final theme = Theme.of(context);
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
         children: [
-          Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+          Text(
+            error!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: theme.colorScheme.error),
+          ),
         ],
       );
     }
