@@ -106,16 +106,16 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-                      child: Icon(Icons.edit_outlined, color: colors.textOnPrimary, size: 18),
-                    ),
-                  ),
+                  // Positioned(
+                  //   right: 0,
+                  //   bottom: 0,
+                  //   child: Container(
+                  //     width: 24,
+                  //     height: 24,
+                  //     decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                  //     child: Icon(Icons.edit_outlined, color: colors.textOnPrimary, size: 18),
+                  //   ),
+                  // ),
                 ],
               ),
             ),

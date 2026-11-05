@@ -125,6 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               height: 1.25,
                             ),
                           ),
+
                           const SizedBox(height: 12),
                           Text(
                             page.subtitle,

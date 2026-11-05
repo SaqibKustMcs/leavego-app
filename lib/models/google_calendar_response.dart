@@ -32,9 +32,7 @@ class GoogleCalendarEventItem {
   DateTime? get effectiveStart {
     if (startDateTime != null) return startDateTime!.toLocal();
     if (startDate != null && startDate!.isNotEmpty) {
-      try {
-        return DateTime.parse(startDate!).toLocal();
-      } catch (_) {}
+      return parseGoogleAllDayDate(startDate!);
     }
     return null;
   }
@@ -42,9 +40,7 @@ class GoogleCalendarEventItem {
   DateTime? get effectiveEnd {
     if (endDateTime != null) return endDateTime!.toLocal();
     if (endDate != null && endDate!.isNotEmpty) {
-      try {
-        return DateTime.parse(endDate!).toLocal();
-      } catch (_) {}
+      return parseGoogleAllDayDate(endDate!);
     }
     return null;
   }
@@ -93,7 +89,10 @@ class GoogleCalendarEventItem {
     return sa.compareTo(sb);
   }
 
-  factory GoogleCalendarEventItem.fromGoogleApiJson(Map<String, dynamic> json) {
+  factory GoogleCalendarEventItem.fromGoogleApiJson(
+    Map<String, dynamic> json, {
+    String? calendarId,
+  }) {
     final start = json['start'];
     final end = json['end'];
     DateTime? startDt;
@@ -116,10 +115,8 @@ class GoogleCalendarEventItem {
 
     return GoogleCalendarEventItem(
       id: (json['id'] ?? '').toString(),
-      calendarId: (json['organizer'] is Map
-              ? (json['organizer'] as Map)['email']
-              : null)
-          ?.toString() ??
+      calendarId: calendarId ??
+          (json['organizer'] is Map ? (json['organizer'] as Map)['email'] : null)?.toString() ??
           'primary',
       summary: (json['summary'] ?? 'Untitled event').toString(),
       description: _nullableString(json['description']),
@@ -215,6 +212,24 @@ class GoogleCalendarEventsPageData {
       lastPage: _toNullableInt(json['last_page']),
       total: _toNullableInt(json['total']),
     );
+  }
+}
+
+/// Google all-day `date` values are calendar dates, not UTC instants.
+DateTime? parseGoogleAllDayDate(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return null;
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+  if (match != null) {
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    return DateTime(year, month, day);
+  }
+  try {
+    return DateTime.parse(value).toLocal();
+  } catch (_) {
+    return null;
   }
 }
 

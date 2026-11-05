@@ -7,6 +7,7 @@ Calendar is linked **only between the app and Google**. No calls to `taskbulls.d
 1. User logs in with email/password (unchanged).
 2. **Profile → Google Calendar → Connect** → Google OAuth, scope `calendar.readonly`.
 3. App calls **Google Calendar API v3** with a short-lived access token from `google_sign_in`.
+   Events are loaded from **every calendar the user has visible** in Google Calendar (same as `calendarList` entries with `selected`), not only the `primary` calendar.
 4. Connection flag + Google email stored in **Flutter Secure Storage** (not OAuth tokens).
 5. **Disconnect** revokes the Google session on device and clears local storage.
 
