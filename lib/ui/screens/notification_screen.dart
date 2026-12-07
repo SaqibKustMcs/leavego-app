@@ -244,7 +244,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
               ),
               const SizedBox(height: 20),
               if (_appController.notificationsLoading)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: AppLoader())
+                const AppScreenLoader()
               else if (_appController.notificationsError != null)
                 Container(
                   margin: const EdgeInsets.only(bottom: 10),

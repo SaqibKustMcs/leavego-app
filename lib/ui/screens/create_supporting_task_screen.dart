@@ -6,6 +6,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class CreateSupportingTaskScreen extends StatefulWidget {
   const CreateSupportingTaskScreen({super.key, required this.task});
@@ -187,7 +188,7 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
                   if (_appController.usersLoading)
                     const Padding(
                       padding: EdgeInsets.only(top: 12),
-                      child: AppLoader(size: 24),
+                      child: const AppScreenLoader(),
                     ),
                   const SizedBox(height: 12),
                   Obx(
@@ -214,20 +215,17 @@ class _CreateSupportingTaskScreenState extends State<CreateSupportingTaskScreen>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => TextField(
-                      controller: _timelineNoteController,
-                      maxLines: 4,
-                      onChanged: (_) => timelineNoteError.value = '',
-                      style: fieldStyle,
-                      cursorColor: colors.primary,
-                      decoration: fieldDec(
-                        label: 'Timeline Note',
-                        hint: 'Need support by tomorrow noon',
-                        error: timelineNoteError.value.isEmpty ? null : timelineNoteError.value,
-                      ),
+                  AppTextFormField(
+                    controller: _timelineNoteController,
+                    maxLines: 4,
+                    onChanged: (_) => timelineNoteError.value = '',
+                    style: fieldStyle,
+                    decoration: fieldDec(
+                      label: 'Timeline Note',
+                      hint: 'Need support by tomorrow noon',
                     ),
                   ),
+                  AppReactiveFieldError(error: timelineNoteError),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,

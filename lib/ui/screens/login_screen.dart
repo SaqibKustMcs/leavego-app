@@ -7,6 +7,7 @@ import 'package:leavego_app/ui/screens/main_screen.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -106,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _loginTextField({required Widget child}) {
+  Widget _loginTextFormField({required Widget child}) {
     return SizedBox(height: _fieldHeight, child: child);
   }
 
@@ -224,8 +225,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 40),
-                            _loginTextField(
-                              child: TextField(
+                            _loginTextFormField(
+                              child: AppTextFormField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 style: fieldStyle,
@@ -236,8 +237,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 30),
-                            _loginTextField(
-                              child: TextField(
+                            _loginTextFormField(
+                              child: AppTextFormField(
                                 controller: _passwordController,
                                 obscureText: _obscurePassword,
                                 style: fieldStyle,
@@ -257,7 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ),
                                 textInputAction: TextInputAction.done,
-                                onSubmitted: (_) => _onSubmit(),
+                                onFieldSubmitted: (_) => _onSubmit(),
                                 onChanged: (_) => _clearErrors(),
                               ),
                             ),

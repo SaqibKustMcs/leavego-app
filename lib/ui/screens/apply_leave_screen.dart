@@ -6,6 +6,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 import 'package:leavego_app/ui/widgets/attachment_row.dart';
 import 'package:leavego_app/utils/app_roles.dart';
 import 'package:leavego_app/utils/attachment_picker.dart';
@@ -312,10 +313,16 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
-        child: ListView(
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Stack(
           children: [
+            Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                children: [
             Row(
               children: [
                 AppBackButton(color: colors.primary),
@@ -340,11 +347,6 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
             const SizedBox(height: 14),
             Column(
               children: [
-                if (_appController.leaveTypesLoading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: AppLoader(size: 24),
-                  ),
                 Obx(
                   () => DropdownButtonFormField<String>(
                     icon: Icon(
@@ -363,11 +365,13 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                           ),
                         )
                         .toList(),
-                    onChanged: (value) {
-                      setState(() => _selectedLeaveTypeId = value);
-                      leaveTypeError.value = '';
-                      attachmentError.value = '';
-                    },
+                    onChanged: _appController.leaveTypesLoading
+                        ? null
+                        : (value) {
+                            setState(() => _selectedLeaveTypeId = value);
+                            leaveTypeError.value = '';
+                            attachmentError.value = '';
+                          },
                     decoration: InputDecoration(
                       labelText: 'Leave Type',
                       hintText: 'Select leave type',
@@ -383,75 +387,66 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                   ),
                 ],
                 const SizedBox(height: 24),
-                Obx(
-                  () => TextField(
-                    controller: _startDateController,
-                    readOnly: true,
-                    style: fieldStyle,
-                    cursorColor: colors.primary,
-                    onTap: () {
-                      startDateError.value = '';
-                      _pickDate(isStartDate: true);
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'Start Date',
-                      hintText: 'DD Mon YYYY',
-                      suffixIcon: _calendarSuffix(
-                        colors: colors,
-                        onPressed: () {
-                          startDateError.value = '';
-                          _pickDate(isStartDate: true);
-                        },
-                      ),
-                      errorText: startDateError.value.isEmpty ? null : startDateError.value,
+                AppTextFormField(
+                  controller: _startDateController,
+                  readOnly: true,
+                  style: fieldStyle,
+                  onTap: () {
+                    startDateError.value = '';
+                    _pickDate(isStartDate: true);
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Start Date',
+                    hintText: 'DD Mon YYYY',
+                    suffixIcon: _calendarSuffix(
+                      colors: colors,
+                      onPressed: () {
+                        startDateError.value = '';
+                        _pickDate(isStartDate: true);
+                      },
                     ),
                   ),
                 ),
+                AppReactiveFieldError(error: startDateError),
                 const SizedBox(height: 24),
-                Obx(
-                  () => TextField(
-                    controller: _endDateController,
-                    readOnly: true,
-                    style: fieldStyle,
-                    cursorColor: colors.primary,
-                    onTap: () {
-                      endDateError.value = '';
-                      _pickDate(isStartDate: false);
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'End Date',
-                      hintText: 'DD Mon YYYY',
-                      suffixIcon: _calendarSuffix(
-                        colors: colors,
-                        onPressed: () {
-                          endDateError.value = '';
-                          _pickDate(isStartDate: false);
-                        },
-                      ),
-                      errorText: endDateError.value.isEmpty ? null : endDateError.value,
+                AppTextFormField(
+                  controller: _endDateController,
+                  readOnly: true,
+                  style: fieldStyle,
+                  onTap: () {
+                    endDateError.value = '';
+                    _pickDate(isStartDate: false);
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'End Date',
+                    hintText: 'DD Mon YYYY',
+                    suffixIcon: _calendarSuffix(
+                      colors: colors,
+                      onPressed: () {
+                        endDateError.value = '';
+                        _pickDate(isStartDate: false);
+                      },
                     ),
                   ),
                 ),
+                AppReactiveFieldError(error: endDateError),
                 const SizedBox(height: 24),
-                Obx(
-                  () => TextField(
-                    controller: _reasonController,
-                    maxLines: 4,
-                    style: fieldStyle,
-                    cursorColor: colors.primary,
-                    onChanged: (_) {
-                      if (reasonError.value.isNotEmpty) {
-                        reasonError.value = '';
-                      }
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'Reason',
-                      hintText: 'Briefly describe the reason for leave.',
-                      errorText: reasonError.value.isEmpty ? null : reasonError.value,
-                      floatingLabelBehavior: FloatingLabelBehavior.always,
-                    ),
+                AppTextFormField(
+                  controller: _reasonController,
+                  maxLines: 4,
+                  style: fieldStyle,
+                  onChanged: (_) {
+                    if (reasonError.value.isNotEmpty) {
+                      reasonError.value = '';
+                    }
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Reason',
+                    hintText: 'Briefly describe the reason for leave.',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                   ),
                 ),
+                AppReactiveFieldError(error: reasonError),
                 const SizedBox(height: 24),
                 if (!AppRoles.usesSimpleLeaveApply(_appController.meData?.role))
                   Obx(() {
@@ -485,31 +480,53 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 8),
                       ],
                     );
                   }),
-                const SizedBox(height: 8),
-                FilledButton(
+              ],
+            ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: BoxDecoration(
+                color: colors.scaffoldBackground,
+                border: Border(top: BorderSide(color: colors.border, width: 0.5)),
+              ),
+              child: SizedBox(
+                height: 54,
+                width: double.infinity,
+                child: FilledButton(
                   onPressed: _appController.applyLeaveLoading ? null : _submit,
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.primary,
                     foregroundColor: colors.textOnPrimary,
                     disabledBackgroundColor: colors.primary.withValues(alpha: 0.6),
-                    minimumSize: const Size(double.infinity, 50),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(AppTheme.controlRadius),
                     ),
+                    elevation: 0,
                   ),
                   child: _appController.applyLeaveLoading
                       ? AppButtonLoader(color: colors.textOnPrimary, size: 22)
                       : const Text(
                           'Submit Request',
-                          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
+                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                         ),
                 ),
-              ],
+              ),
             ),
+          ],
+        ),
+            if (_appController.leaveTypesLoading)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: colors.scaffoldBackground.withValues(alpha: 0.75),
+                  child: const AppLoader(size: 56, fill: true),
+                ),
+              ),
           ],
         ),
       ),

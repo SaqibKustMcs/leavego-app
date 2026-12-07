@@ -5,6 +5,7 @@ import 'package:leavego_app/models/leave_detail_response.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 import 'package:leavego_app/utils/app_roles.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -273,10 +274,7 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 28),
-                    child: AppLoader(),
-                  );
+                  return const AppScreenLoader();
                 }
                 if (snapshot.hasError) {
                   return Container(
@@ -460,7 +458,7 @@ class _LeaveDetailScreenState extends State<LeaveDetailScreen> {
                               ),
                               if (_selectedApprovalAction == 'reject') ...[
                                 const SizedBox(height: 8),
-                                TextField(
+                                AppTextFormField(
                                   controller: _rejectReasonController,
                                   maxLines: 3,
                                   decoration: const InputDecoration(

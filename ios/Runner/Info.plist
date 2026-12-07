@@ -45,6 +45,8 @@
 	<string>TaskBulls needs camera access so you can take photos for task and leave attachments.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>TaskBulls needs access to your photos so you can attach images to leave requests and tasks.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>TaskBulls saves downloaded task images to your photo library so you can share them in other apps.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

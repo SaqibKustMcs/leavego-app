@@ -6,6 +6,7 @@ import 'package:leavego_app/models/users_response.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class TasksScreen extends StatefulWidget {
   const TasksScreen({super.key});
@@ -614,7 +615,7 @@ class _TaskCreateCard extends StatelessWidget {
           if (usersLoading || departmentsLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
-              child: AppLoader(size: 24),
+              child: const AppScreenLoader(),
             ),
           if (usersError != null || departmentsError != null)
             Padding(
@@ -628,34 +629,28 @@ class _TaskCreateCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          Obx(
-            () => TextField(
-              controller: titleController,
-              style: fieldStyle,
-              cursorColor: colors.primary,
-              onChanged: (_) => titleError.value = '',
-              decoration: fieldDecoration(
-                labelText: 'Title',
-                hintText: 'e.g., Prepare Sprint Report',
-                errorText: titleError.value.isEmpty ? null : titleError.value,
-              ),
+          AppTextFormField(
+            controller: titleController,
+            style: fieldStyle,
+            onChanged: (_) => titleError.value = '',
+            decoration: fieldDecoration(
+              labelText: 'Title',
+              hintText: 'e.g., Prepare Sprint Report',
             ),
           ),
+          AppReactiveFieldError(error: titleError),
           const SizedBox(height: 12),
-          Obx(
-            () => TextField(
-              controller: descriptionController,
-              maxLines: 3,
-              style: fieldStyle,
-              cursorColor: colors.primary,
-              onChanged: (_) => descriptionError.value = '',
-              decoration: fieldDecoration(
-                labelText: 'Description',
-                hintText: 'Write task details...',
-                errorText: descriptionError.value.isEmpty ? null : descriptionError.value,
-              ),
+          AppTextFormField(
+            controller: descriptionController,
+            maxLines: 3,
+            style: fieldStyle,
+            onChanged: (_) => descriptionError.value = '',
+            decoration: fieldDecoration(
+              labelText: 'Description',
+              hintText: 'Write task details...',
             ),
           ),
+          AppReactiveFieldError(error: descriptionError),
           const SizedBox(height: 12),
           Obx(
             () => DropdownButtonFormField<String>(
@@ -753,80 +748,69 @@ class _TaskCreateCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Obx(
-            () => TextField(
-              controller: startDateController,
-              readOnly: true,
-              style: fieldStyle,
-              onTap: onPickStartDate,
-              decoration: fieldDecoration(
-                labelText: 'Start Date',
-                hintText: 'YYYY-MM-DD',
-                suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
-                errorText: startDateError.value.isEmpty ? null : startDateError.value,
-              ),
+          AppTextFormField(
+            controller: startDateController,
+            readOnly: true,
+            style: fieldStyle,
+            onTap: onPickStartDate,
+            decoration: fieldDecoration(
+              labelText: 'Start Date',
+              hintText: 'YYYY-MM-DD',
+              suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
             ),
           ),
+          AppReactiveFieldError(error: startDateError),
           const SizedBox(height: 12),
-          Obx(
-            () => TextField(
-              controller: startTimeController,
-              readOnly: true,
-              style: fieldStyle,
-              onTap: onPickStartTime,
-              decoration: fieldDecoration(
-                labelText: 'Start Time',
-                hintText: 'HH:mm',
-                suffixIcon: Icon(Icons.access_time_outlined, color: colors.textSecondary),
-                errorText: startTimeError.value.isEmpty ? null : startTimeError.value,
-              ),
+          AppTextFormField(
+            controller: startTimeController,
+            readOnly: true,
+            style: fieldStyle,
+            onTap: onPickStartTime,
+            decoration: fieldDecoration(
+              labelText: 'Start Time',
+              hintText: 'HH:mm',
+              suffixIcon: Icon(Icons.access_time_outlined, color: colors.textSecondary),
             ),
           ),
+          AppReactiveFieldError(error: startTimeError),
           const SizedBox(height: 12),
-          Obx(
-            () => TextField(
-              controller: dueDateController,
-              readOnly: true,
-              style: fieldStyle,
-              onTap: onPickDueDate,
-              decoration: fieldDecoration(
-                labelText: 'End Date',
-                hintText: 'YYYY-MM-DD',
-                suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
-                errorText: dueDateError.value.isEmpty ? null : dueDateError.value,
-              ),
+          AppTextFormField(
+            controller: dueDateController,
+            readOnly: true,
+            style: fieldStyle,
+            onTap: onPickDueDate,
+            decoration: fieldDecoration(
+              labelText: 'End Date',
+              hintText: 'YYYY-MM-DD',
+              suffixIcon: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
             ),
           ),
+          AppReactiveFieldError(error: dueDateError),
           const SizedBox(height: 12),
-          Obx(
-            () => TextField(
-              controller: dueTimeController,
-              readOnly: true,
-              style: fieldStyle,
-              onTap: onPickDueTime,
-              decoration: fieldDecoration(
-                labelText: 'Due Time',
-                hintText: 'HH:mm',
-                suffixIcon: Icon(Icons.access_time_outlined, color: colors.textSecondary),
-                errorText: dueTimeError.value.isEmpty ? null : dueTimeError.value,
-              ),
+          AppTextFormField(
+            controller: dueTimeController,
+            readOnly: true,
+            style: fieldStyle,
+            onTap: onPickDueTime,
+            decoration: fieldDecoration(
+              labelText: 'Due Time',
+              hintText: 'HH:mm',
+              suffixIcon: Icon(Icons.access_time_outlined, color: colors.textSecondary),
             ),
           ),
+          AppReactiveFieldError(error: dueTimeError),
           const SizedBox(height: 12),
-          Obx(
-            () => TextField(
-              controller: estimatedHoursController,
-              keyboardType: TextInputType.number,
-              style: fieldStyle,
-              cursorColor: colors.primary,
-              onChanged: (_) => estimatedHoursError.value = '',
-              decoration: fieldDecoration(
-                labelText: 'Estimated Hours',
-                hintText: 'e.g., 6',
-                errorText: estimatedHoursError.value.isEmpty ? null : estimatedHoursError.value,
-              ),
+          AppTextFormField(
+            controller: estimatedHoursController,
+            keyboardType: TextInputType.number,
+            style: fieldStyle,
+            onChanged: (_) => estimatedHoursError.value = '',
+            decoration: fieldDecoration(
+              labelText: 'Estimated Hours',
+              hintText: 'e.g., 6',
             ),
           ),
+          AppReactiveFieldError(error: estimatedHoursError),
           const SizedBox(height: 18),
           SizedBox(
             width: double.infinity,

@@ -124,13 +124,15 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       body: SafeArea(
         child: AppFabScrollListener(
           controller: _fabScrollController,
-          child: RefreshIndicator(
-            onRefresh: _onRefresh,
-            color: colors.primary,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-              children: [
+          child: Stack(
+            children: [
+              RefreshIndicator(
+                onRefresh: _onRefresh,
+                color: colors.primary,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  children: [
                 Text(
                   'Our Projects',
                   style: theme.textTheme.titleLarge?.copyWith(
@@ -141,7 +143,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (_appController.projectsLoading && projects.isEmpty)
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
+                  const AppScreenLoader()
                 else if (_appController.projectsError != null && projects.isEmpty)
                   _MessageCard(message: _appController.projectsError!, isError: true)
                 else if (projects.isEmpty)
@@ -182,8 +184,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                         : const Text('Load more'),
                   ),
                 ],
-              ],
-            ),
+                  ],
+                ),
+              ),
+              if (_appController.projectsLoading && projects.isNotEmpty)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: colors.scaffoldBackground.withValues(alpha: 0.72),
+                    child: const AppLoader(size: 56, fill: true),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

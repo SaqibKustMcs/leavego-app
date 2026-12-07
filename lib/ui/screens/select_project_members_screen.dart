@@ -5,6 +5,7 @@ import 'package:leavego_app/models/users_response.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class SelectProjectMembersScreen extends StatefulWidget {
   const SelectProjectMembersScreen({
@@ -13,12 +14,50 @@ class SelectProjectMembersScreen extends StatefulWidget {
     this.allowedUserIds,
     this.maxSelections,
     this.appBarTitle = 'Select Members',
+    this.asBottomSheet = false,
   });
 
   final Set<int> initiallySelected;
   final Set<int>? allowedUserIds;
   final int? maxSelections;
   final String appBarTitle;
+  final bool asBottomSheet;
+
+  static Future<Set<int>?> showBottomSheet(
+    BuildContext context, {
+    required Set<int> initiallySelected,
+    Set<int>? allowedUserIds,
+    int? maxSelections,
+    String appBarTitle = 'Select Members',
+  }) {
+    final colors = AppColors.of(context);
+    return showModalBottomSheet<Set<int>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: colors.scaffoldBackground,
+      barrierColor: colors.overlayScrim,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: colors.borderStrong, width: 0.5),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        final topInset = MediaQuery.paddingOf(sheetContext).top;
+        return Padding(
+          padding: EdgeInsets.only(top: topInset > 0 ? 8 : 0),
+          child: FractionallySizedBox(
+            heightFactor: 0.92,
+            child: SelectProjectMembersScreen(
+              initiallySelected: initiallySelected,
+              allowedUserIds: allowedUserIds,
+              maxSelections: maxSelections,
+              appBarTitle: appBarTitle,
+              asBottomSheet: true,
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   State<SelectProjectMembersScreen> createState() => _SelectProjectMembersScreenState();
@@ -67,6 +106,20 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
 
   void _popWithSelection() {
     Navigator.of(context).pop(Set<int>.from(_selected));
+  }
+
+  Widget _addButton(AppColors colors) {
+    return TextButton.icon(
+      onPressed: _popWithSelection,
+      icon: Icon(Icons.add, size: 18, color: colors.primary),
+      label: const Text('Add'),
+      style: TextButton.styleFrom(
+        foregroundColor: colors.primary,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        visualDensity: VisualDensity.compact,
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
+    );
   }
 
   List<AppUserItem> _activeUsersUnique() {
@@ -181,240 +234,291 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
       },
       child: Scaffold(
         backgroundColor: colors.scaffoldBackground,
-        appBar: AppBar(
-          backgroundColor: colors.scaffoldBackground,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: AppBackButton(color: colors.primary, onPressed: _popWithSelection),
-          title: Text(
-            widget.appBarTitle,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: colors.appBarForeground,
-              fontWeight: FontWeight.w500,
-              fontSize: 18,
-            ),
-          ),
-          centerTitle: false,
-        ),
-        body: _appController.usersLoading && allUsers.isEmpty
-            ? const Center(child: AppLoader())
-            : Column(
+        appBar: widget.asBottomSheet
+            ? null
+            : AppBar(
+                backgroundColor: colors.scaffoldBackground,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                leading: AppBackButton(color: colors.primary, onPressed: _popWithSelection),
+                title: Text(
+                  widget.appBarTitle,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colors.appBarForeground,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 18,
+                  ),
+                ),
+                centerTitle: false,
+                actions: [_addButton(colors)],
+              ),
+        body: widget.asBottomSheet
+            ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    child: SizedBox(
-                      height: 54,
-                      child: TextField(
-                        controller: _searchController,
-                        style: TextStyle(fontSize: 16, color: colors.textPrimary),
-                        cursorColor: colors.primary,
-                        decoration: _searchDecoration(colors),
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.divider,
+                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                   ),
-                  if (selectedUsers.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: selectedUsers
-                            .map(
-                              (user) => _MemberChip(
-                                user: user,
-                                avatarColor: _avatarColor(user.id),
-                                initial: _initial(user),
-                                onRemove: () => setState(() => _selected.remove(user.id)),
-                              ),
-                            )
-                            .toList(),
-                      ),
-                    ),
-                  if (_appController.usersError != null && allUsers.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colors.errorSurface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: colors.border, width: 0.5),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _appController.usersError!,
-                                style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: _appController.loadUsers,
-                              style: TextButton.styleFrom(foregroundColor: colors.primary),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        IconButton(
+                          onPressed: _popWithSelection,
+                          icon: Icon(Icons.close_rounded, color: colors.primary),
+                        ),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'People',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textPrimary,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Select users to add',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.textSecondary,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            widget.appBarTitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: colors.appBarForeground,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 18,
+                            ),
                           ),
                         ),
-                        if (_canSelectAll)
-                          TextButton(
-                            onPressed: allUsers.isEmpty ? null : () => _toggleSelectAll(allUsers),
-                            style: TextButton.styleFrom(
-                              foregroundColor: colors.primary,
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(
-                              _allEmployeesSelected(allUsers) ? 'Deselect all' : 'Select all',
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                            ),
-                          ),
+                        _addButton(colors),
                       ],
                     ),
                   ),
                   Expanded(
-                    child: filtered.isEmpty
-                        ? Center(
-                            child: Text(
-                              allUsers.isEmpty ? 'No users available' : 'No matches found',
-                              style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
-                            ),
-                          )
-                        : Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colors.surface,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: colors.border, width: 0.5),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: ListView.separated(
-                                  padding: EdgeInsets.zero,
-                                  itemCount: filtered.length,
-                                  separatorBuilder: (context, index) =>
-                                      Divider(height: 1, thickness: 1, color: colors.divider),
-                                  itemBuilder: (context, index) {
-                                    final user = filtered[index];
-                                    final isSelected = _selected.contains(user.id);
-                                    final displayName =
-                                        user.name.isEmpty ? user.email : user.name;
-                                    return Material(
-                                      color: isSelected
-                                          ? colors.chipBackgroundAlt.withValues(alpha: 0.55)
-                                          : Colors.transparent,
-                                      child: InkWell(
-                                        onTap: () => _toggleUser(user.id),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 12,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Container(
-                                                height: 36,
-                                                width: 36,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: _avatarColor(user.id),
-                                                ),
-                                                alignment: Alignment.center,
-                                                child: Text(
-                                                  _initial(user),
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 15,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      displayName,
-                                                      style: TextStyle(
-                                                        fontWeight: FontWeight.w500,
-                                                        fontSize: 16,
-                                                        color: colors.textPrimary,
-                                                      ),
-                                                    ),
-                                                    if (user.name.isNotEmpty &&
-                                                        user.email.isNotEmpty)
-                                                      Text(
-                                                        user.email,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow.ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 13,
-                                                          color: colors.textSecondary,
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                              ),
-                                              Icon(
-                                                isSelected
-                                                    ? Icons.check_circle_rounded
-                                                    : Icons.circle_outlined,
-                                                color: isSelected
-                                                    ? colors.primary
-                                                    : colors.iconMuted,
-                                                size: 22,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
+                    child: _buildMemberBody(theme, colors, allUsers, filtered, selectedUsers),
                   ),
                 ],
-              ),
+              )
+            : _buildMemberBody(theme, colors, allUsers, filtered, selectedUsers),
       ),
     );
+  }
+
+  Widget _buildMemberBody(
+    ThemeData theme,
+    AppColors colors,
+    List<AppUserItem> allUsers,
+    List<AppUserItem> filtered,
+    List<AppUserItem> selectedUsers,
+  ) {
+    return _appController.usersLoading && allUsers.isEmpty
+        ? const AppLoader(fill: true)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: SizedBox(
+                  height: 54,
+                  child: AppTextFormField(
+                    controller: _searchController,
+                    style: TextStyle(fontSize: 16, color: colors.textPrimary),
+                    cursorColor: colors.primary,
+                    decoration: _searchDecoration(colors),
+                  ),
+                ),
+              ),
+              if (selectedUsers.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: selectedUsers
+                        .map(
+                          (user) => _MemberChip(
+                            user: user,
+                            avatarColor: _avatarColor(user.id),
+                            initial: _initial(user),
+                            onRemove: () => setState(() => _selected.remove(user.id)),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              if (_appController.usersError != null && allUsers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: colors.errorSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: colors.border, width: 0.5),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _appController.usersError!,
+                            style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _appController.loadUsers,
+                          style: TextButton.styleFrom(foregroundColor: colors.primary),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'People',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colors.textPrimary,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Select users to add',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_canSelectAll)
+                      TextButton(
+                        onPressed: allUsers.isEmpty ? null : () => _toggleSelectAll(allUsers),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.primary,
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(
+                          _allEmployeesSelected(allUsers) ? 'Deselect all' : 'Select all',
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: filtered.isEmpty
+                    ? Center(
+                        child: Text(
+                          allUsers.isEmpty ? 'No users available' : 'No matches found',
+                          style: theme.textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
+                        ),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: colors.border, width: 0.5),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: ListView.separated(
+                              padding: EdgeInsets.zero,
+                              itemCount: filtered.length,
+                              separatorBuilder: (context, index) =>
+                                  Divider(height: 1, thickness: 1, color: colors.divider),
+                              itemBuilder: (context, index) {
+                                final user = filtered[index];
+                                final isSelected = _selected.contains(user.id);
+                                final displayName = user.name.isEmpty ? user.email : user.name;
+                                return Material(
+                                  color: isSelected
+                                      ? colors.chipBackgroundAlt.withValues(alpha: 0.55)
+                                      : Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => _toggleUser(user.id),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 12,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            height: 36,
+                                            width: 36,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: _avatarColor(user.id),
+                                            ),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              _initial(user),
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  displayName,
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w500,
+                                                    fontSize: 16,
+                                                    color: colors.textPrimary,
+                                                  ),
+                                                ),
+                                                if (user.name.isNotEmpty && user.email.isNotEmpty)
+                                                  Text(
+                                                    user.email,
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      color: colors.textSecondary,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          Icon(
+                                            isSelected
+                                                ? Icons.check_circle_rounded
+                                                : Icons.circle_outlined,
+                                            color: isSelected ? colors.primary : colors.iconMuted,
+                                            size: 22,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          );
   }
 }
 
@@ -441,10 +545,7 @@ class _MemberChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceVariant,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: colors.border,
-          width: 0.5,
-        ),
+        border: Border.all(color: colors.border, width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -208,7 +208,7 @@ class _MyTodayTasksScreenState extends State<MyTodayTasksScreen> {
               // ),
               const SizedBox(height: 10),
               if (_appController.myTodayTasksLoading && tasks.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
+                const AppScreenLoader()
               else if (_appController.myTodayTasksError != null && tasks.isEmpty)
                 _MessageCard(message: _appController.myTodayTasksError!, isError: true)
               else if (tasks.isEmpty)

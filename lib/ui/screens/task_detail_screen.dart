@@ -9,6 +9,7 @@ import 'package:leavego_app/ui/screens/task_activity_log_screen.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 import 'package:leavego_app/ui/widgets/app_scroll_collapse_fab.dart';
 import 'package:leavego_app/services/authenticated_download_service.dart';
 import 'package:leavego_app/services/session_storage.dart';
@@ -79,6 +80,15 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     return task.assignee?.name ?? '-';
   }
 
+  /// True when the signed-in user created this task (`creator`, else legacy `assigned_by`).
+  bool _isTaskCreator(TaskItem task, int? meId) {
+    if (meId == null || meId <= 0) return false;
+    final creatorId = task.creator?.id ?? 0;
+    if (creatorId > 0) return creatorId == meId;
+    final assignedBy = int.tryParse(task.assignedBy ?? '') ?? 0;
+    return assignedBy > 0 && assignedBy == meId;
+  }
+
   String _preferredStatusForUser(TaskItem task, {required bool isAssignee}) {
     if (isAssignee && task.myAssignment != null && task.myAssignment!.status.trim().isNotEmpty) {
       return task.myAssignment!.status;
@@ -97,53 +107,123 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     return '$origin/$value';
   }
 
-  Future<void> _openAttachment(TaskAttachmentItem attachment) async {
-    final url = _toAbsoluteUrl(attachment.fileUrl);
+  Future<void> _openTaskLink(String link) async {
+    final url = _toAbsoluteUrl(link);
     if (url == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Attachment URL not found')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid link')));
       return;
     }
+    final uri = Uri.tryParse(url);
+    if (uri == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid link')));
+      return;
+    }
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open link')));
+    }
+  }
 
+  String? _attachmentAbsoluteUrl(TaskAttachmentItem attachment) {
+    final url = _toAbsoluteUrl(attachment.fileUrl);
+    if (url == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Attachment URL not found')));
+      }
+      return null;
+    }
+    return url;
+  }
+
+  Future<void> _withAttachmentLoader(Future<void> Function() action) async {
     if (!mounted) return;
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(child: AppLoader(size: 32)),
+      builder: (_) => const AppLoader(size: 64, fill: true),
     );
-
-    final token = await SessionStorage.readToken();
-    if (mounted) {
-      Navigator.of(context, rootNavigator: true).pop();
+    try {
+      await action();
+    } finally {
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
     }
+  }
 
-    final service = const AuthenticatedDownloadService();
-    var opened = false;
+  Future<void> _openAttachment(TaskAttachmentItem attachment) async {
+    final url = _attachmentAbsoluteUrl(attachment);
+    if (url == null) return;
 
-    if (token != null && token.trim().isNotEmpty && mounted) {
-      final navContext = context;
-      opened = await service.openAttachment(
+    await _withAttachmentLoader(() async {
+      final token = await SessionStorage.readToken();
+      final service = const AuthenticatedDownloadService();
+      var opened = false;
+
+      if (token != null && token.trim().isNotEmpty && mounted) {
+        opened = await service.openAttachment(
+          url: url,
+          token: token,
+          fileNameHint: attachment.fileName,
+          context: context,
+        );
+      }
+
+      if (!opened) {
+        final uri = Uri.tryParse(url);
+        if (uri != null) {
+          opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      }
+
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Could not open attachment')));
+      }
+    });
+  }
+
+  Future<void> _downloadAttachment(TaskAttachmentItem attachment) async {
+    final url = _attachmentAbsoluteUrl(attachment);
+    if (url == null) return;
+
+    await _withAttachmentLoader(() async {
+      final token = await SessionStorage.readToken();
+      if (token == null || token.trim().isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Please sign in to download attachments')));
+        return;
+      }
+
+      final service = const AuthenticatedDownloadService();
+      final result = await service.saveAttachmentToDevice(
         url: url,
         token: token,
         fileNameHint: attachment.fileName,
-        context: navContext,
       );
-    }
 
-    if (!opened) {
-      final uri = Uri.tryParse(url);
-      if (uri != null) {
-        opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!mounted) return;
+      if (result == null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Could not download attachment')));
+        return;
       }
-    }
 
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not open attachment')));
-    }
+      final message = result.savedToGallery
+          ? 'Download Successfully'
+          : 'Saved to Downloads: ${result.fileName}';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    });
   }
 
   Future<void> _updateStatus(String fallbackStatus) async {
@@ -345,8 +425,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
-    final role = (_appController.meData?.role ?? '').trim().toLowerCase();
-    final canEditTask = role == 'hod' || role == 'hr';
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
       floatingActionButton: ListenableBuilder(
@@ -366,7 +444,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
             future: _future,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const AppLoader();
+                return const AppLoader(fill: true);
               }
 
               if (snapshot.hasError) {
@@ -394,7 +472,8 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
               final task = detail.task;
               final meId = _appController.meData?.id;
-              final isCreator = meId != null && (task.assignedBy ?? '') == meId.toString();
+              final isCreator = _isTaskCreator(task, meId);
+              final canEditTask = isCreator;
               final isAssignee = meId != null && task.isAssignedToUserId(meId);
               final hasMultipleAssignees = task.assignments.length > 1;
 
@@ -690,25 +769,34 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                     ),
                   ],
                   const SizedBox(height: 20),
-                  _SectionHeading(title: 'Attachments'),
+                  _SectionHeading(title: 'Attachments & links'),
                   const SizedBox(height: 10),
-                  if (detail.attachments.isEmpty)
+                  if (task.links.isEmpty && detail.attachments.isEmpty)
                     Text(
-                      'No attachments found.',
+                      'No attachments or links.',
                       style: TextStyle(color: colors.textSecondary, fontSize: 14),
                     )
-                  else
+                  else ...[
+                    if (task.links.isNotEmpty)
+                      ...task.links.map(
+                        (link) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _TaskLinkCard(link: link, onOpen: () => _openTaskLink(link)),
+                        ),
+                      ),
                     ...detail.attachments.map(
                       (attachment) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _AttachmentCard(
                           attachment: attachment,
-                          galleryIcon: "assets/images/image-multiple-outline.webp",
+                          galleryIcon: _iconGallery,
                           downloadIcon: _iconDownload,
-                          onDownload: () => _openAttachment(attachment),
+                          onOpen: () => _openAttachment(attachment),
+                          onDownload: () => _downloadAttachment(attachment),
                         ),
                       ),
                     ),
+                  ],
                   const SizedBox(height: 20),
                   _SectionHeading(title: 'Details'),
                   const SizedBox(height: 10),
@@ -923,7 +1011,7 @@ class _AddTaskCommentSheetState extends State<_AddTaskCommentSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            TextField(
+            AppTextFormField(
               controller: _controller,
               maxLines: 4,
               minLines: 3,
@@ -1173,17 +1261,67 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
+class _TaskLinkCard extends StatelessWidget {
+  const _TaskLinkCard({required this.link, required this.onOpen});
+
+  final String link;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onOpen,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.border, width: 0.5),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.link_rounded, size: 22, color: colors.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  link,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: colors.link,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              Icon(Icons.open_in_new_rounded, size: 20, color: colors.textSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AttachmentCard extends StatelessWidget {
   const _AttachmentCard({
     required this.attachment,
     required this.galleryIcon,
     required this.downloadIcon,
+    required this.onOpen,
     required this.onDownload,
   });
 
   final TaskAttachmentItem attachment;
   final String galleryIcon;
   final String downloadIcon;
+  final VoidCallback onOpen;
   final VoidCallback onDownload;
 
   @override
@@ -1191,12 +1329,7 @@ class _AttachmentCard extends StatelessWidget {
     final colors = AppColors.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     Widget tintAsset(String asset, {double size = 24}) {
-      final image = Image.asset(
-        "assets/images/image-multiple-outline.webp",
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-      );
+      final image = Image.asset(asset, width: size, height: size, fit: BoxFit.contain);
       if (isDark) {
         return ColorFiltered(
           colorFilter: ColorFilter.mode(colors.iconMuted, BlendMode.srcIn),
@@ -1219,25 +1352,38 @@ class _AttachmentCard extends StatelessWidget {
           tintAsset(galleryIcon, size: 28),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              attachment.fileName,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-                color: colors.textPrimary,
+            child: InkWell(
+              onTap: onOpen,
+              borderRadius: BorderRadius.circular(6),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  attachment.fileName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: colors.textPrimary,
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onDownload,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(padding: const EdgeInsets.all(6), child: tintAsset(downloadIcon)),
-            ),
+          const SizedBox(width: 8),
+          IconButton(
+            onPressed: onOpen,
+            tooltip: 'Open',
+            icon: Icon(Icons.visibility_outlined, color: colors.primary, size: 22),
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          ),
+          IconButton(
+            onPressed: onDownload,
+            tooltip: 'Download',
+            icon: tintAsset(downloadIcon, size: 22),
+            padding: const EdgeInsets.all(6),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           ),
         ],
       ),

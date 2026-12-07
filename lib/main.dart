@@ -81,11 +81,9 @@ class LeaveProApp extends StatelessWidget {
                     brightness == Brightness.dark ? Brightness.dark : Brightness.light,
               ),
             );
-            return Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (_) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              },
+            return GestureDetector(
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              behavior: HitTestBehavior.deferToChild,
               child: MediaQuery(
                 data: MediaQuery.of(
                   context,

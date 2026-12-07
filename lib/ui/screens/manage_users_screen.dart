@@ -300,7 +300,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
               ),
               const SizedBox(height: 16),
               if (loading && allUsers.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 28), child: AppLoader())
+                const AppScreenLoader()
               else if (error != null && allUsers.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -338,7 +338,10 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                 )
               else ...[
                 if (loading)
-                  const Padding(padding: EdgeInsets.only(bottom: 10), child: AppLoader(size: 22)),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: AppLoader(size: 48, fill: true),
+                  ),
                 ...users.map(
                   (user) => _UserCard(
                     user: user,

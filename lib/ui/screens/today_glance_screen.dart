@@ -236,7 +236,7 @@ class _TasksGlanceList extends StatelessWidget {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          const SizedBox(height: 120, child: AppLoader(size: 32)),
+          const AppScreenLoader(),
         ],
       );
     }
@@ -275,7 +275,7 @@ class _TasksGlanceList extends StatelessWidget {
         if (index >= tasks.length) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
-            child: Center(child: AppLoader(size: 28)),
+            child: const AppScreenLoader(),
           );
         }
 

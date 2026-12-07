@@ -6,6 +6,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class EditNewsScreen extends StatefulWidget {
   const EditNewsScreen({super.key, required this.news});
@@ -138,30 +139,22 @@ class _EditNewsScreenState extends State<EditNewsScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Obx(
-                    () => TextField(
-                      controller: _titleController,
-                      style: fieldStyle,
-                      cursorColor: colors.primary,
-                      onChanged: (_) => titleError.value = '',
-                      decoration: _fieldDecoration(colors, label: 'Title').copyWith(
-                        errorText: titleError.value.isEmpty ? null : titleError.value,
-                      ),
-                    ),
+                  AppTextFormField(
+                    controller: _titleController,
+                    style: fieldStyle,
+                    onChanged: (_) => titleError.value = '',
+                    decoration: _fieldDecoration(colors, label: 'Title'),
                   ),
+                  AppReactiveFieldError(error: titleError),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => TextField(
-                      controller: _contentController,
-                      maxLines: 6,
-                      style: fieldStyle,
-                      cursorColor: colors.primary,
-                      onChanged: (_) => contentError.value = '',
-                      decoration: _fieldDecoration(colors, label: 'Content').copyWith(
-                        errorText: contentError.value.isEmpty ? null : contentError.value,
-                      ),
-                    ),
+                  AppTextFormField(
+                    controller: _contentController,
+                    maxLines: 6,
+                    style: fieldStyle,
+                    onChanged: (_) => contentError.value = '',
+                    decoration: _fieldDecoration(colors, label: 'Content'),
                   ),
+                  AppReactiveFieldError(error: contentError),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: _statusOptions.contains(_status) ? _status : null,

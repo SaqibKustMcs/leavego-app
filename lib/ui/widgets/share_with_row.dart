@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:leavego_app/models/users_response.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
+import 'package:leavego_app/ui/widgets/app_loader.dart';
 
 class ShareWithRow extends StatelessWidget {
   const ShareWithRow({
@@ -63,11 +64,7 @@ class ShareWithRow extends StatelessWidget {
               ),
               const Spacer(),
               if (usersLoading)
-                SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
-                )
+                AppButtonLoader(color: colors.primary, size: 20)
               else if (selectedUsers.isNotEmpty) ...[
                 Stack(
                   clipBehavior: Clip.none,

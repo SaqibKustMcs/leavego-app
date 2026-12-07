@@ -259,13 +259,17 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _onRefresh,
-          color: colors.primary,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-            children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _onRefresh,
+                color: colors.primary,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  children: [
               Row(
                 children: [
                   if (Navigator.of(context).canPop())
@@ -375,7 +379,7 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
               ),
               const SizedBox(height: 14),
               if (_appController.myLeavesLoading && filtered.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: AppLoader())
+                const AppScreenLoader()
               else if (_appController.myLeavesError != null && filtered.isEmpty)
                 _MessageCard(message: _appController.myLeavesError!, isError: true)
               else if (filtered.isEmpty)
@@ -394,15 +398,24 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
                     ),
                   );
                 }),
-              const SizedBox(height: 20),
-              SizedBox(
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              decoration: BoxDecoration(
+                color: colors.scaffoldBackground,
+                border: Border(top: BorderSide(color: colors.border, width: 0.5)),
+              ),
+              child: SizedBox(
                 height: 54,
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () {
-                    Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => const ApplyLeaveScreen()));
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ApplyLeaveScreen()),
+                    );
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.primary,
@@ -417,8 +430,8 @@ class _MyLeaveRequestsScreenState extends State<MyLeaveRequestsScreen> {
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

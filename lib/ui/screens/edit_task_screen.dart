@@ -8,6 +8,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class EditTaskScreen extends StatefulWidget {
   const EditTaskScreen({super.key, required this.task});
@@ -311,7 +312,7 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                   if (_appController.usersLoading || _appController.departmentsLoading)
                     const Padding(
                       padding: EdgeInsets.only(top: 12),
-                      child: AppLoader(size: 24),
+                      child: const AppScreenLoader(),
                     ),
                   const SizedBox(height: 12),
                   Text(
@@ -322,32 +323,22 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => TextField(
-                      controller: _titleController,
-                      style: fieldStyle,
-                      cursorColor: colors.primary,
-                      onChanged: (_) => titleError.value = '',
-                      decoration: fieldDec(
-                        label: 'Title',
-                        error: titleError.value.isEmpty ? null : titleError.value,
-                      ),
-                    ),
+                  AppTextFormField(
+                    controller: _titleController,
+                    style: fieldStyle,
+                    onChanged: (_) => titleError.value = '',
+                    decoration: fieldDec(label: 'Title'),
                   ),
+                  AppReactiveFieldError(error: titleError),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => TextField(
-                      controller: _descriptionController,
-                      maxLines: 3,
-                      onChanged: (_) => descriptionError.value = '',
-                      style: fieldStyle,
-                      cursorColor: colors.primary,
-                      decoration: fieldDec(
-                        label: 'Description',
-                        error: descriptionError.value.isEmpty ? null : descriptionError.value,
-                      ),
-                    ),
+                  AppTextFormField(
+                    controller: _descriptionController,
+                    maxLines: 3,
+                    onChanged: (_) => descriptionError.value = '',
+                    style: fieldStyle,
+                    decoration: fieldDec(label: 'Description'),
                   ),
+                  AppReactiveFieldError(error: descriptionError),
                   const SizedBox(height: 12),
                   Obx(
                     () => DropdownButtonFormField<String>(
@@ -445,56 +436,47 @@ class _EditTaskScreenState extends State<EditTaskScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => TextField(
-                      controller: _startDateController,
-                      readOnly: true,
-                      onTap: () async {
-                        startDateError.value = '';
-                        await _pickDate(controller: _startDateController);
-                      },
-                      style: fieldStyle,
-                      decoration: fieldDec(
-                        label: 'Start Date',
-                        hint: 'YYYY-MM-DD',
-                        suffix: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
-                        error: startDateError.value.isEmpty ? null : startDateError.value,
-                      ),
+                  AppTextFormField(
+                    controller: _startDateController,
+                    readOnly: true,
+                    onTap: () async {
+                      startDateError.value = '';
+                      await _pickDate(controller: _startDateController);
+                    },
+                    style: fieldStyle,
+                    decoration: fieldDec(
+                      label: 'Start Date',
+                      hint: 'YYYY-MM-DD',
+                      suffix: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
                     ),
                   ),
+                  AppReactiveFieldError(error: startDateError),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => TextField(
-                      controller: _dueDateController,
-                      readOnly: true,
-                      onTap: () async {
-                        dueDateError.value = '';
-                        final start = _tryParseDate(_startDateController.text);
-                        await _pickDate(controller: _dueDateController, firstDate: start);
-                      },
-                      style: fieldStyle,
-                      decoration: fieldDec(
-                        label: 'End Date',
-                        hint: 'YYYY-MM-DD',
-                        suffix: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
-                        error: dueDateError.value.isEmpty ? null : dueDateError.value,
-                      ),
+                  AppTextFormField(
+                    controller: _dueDateController,
+                    readOnly: true,
+                    onTap: () async {
+                      dueDateError.value = '';
+                      final start = _tryParseDate(_startDateController.text);
+                      await _pickDate(controller: _dueDateController, firstDate: start);
+                    },
+                    style: fieldStyle,
+                    decoration: fieldDec(
+                      label: 'End Date',
+                      hint: 'YYYY-MM-DD',
+                      suffix: Icon(Icons.calendar_today_outlined, color: colors.textSecondary),
                     ),
                   ),
+                  AppReactiveFieldError(error: dueDateError),
                   const SizedBox(height: 12),
-                  Obx(
-                    () => TextField(
-                      controller: _estimatedHoursController,
-                      keyboardType: TextInputType.number,
-                      onChanged: (_) => estimatedHoursError.value = '',
-                      style: fieldStyle,
-                      cursorColor: colors.primary,
-                      decoration: fieldDec(
-                        label: 'Estimated Hours',
-                        error: estimatedHoursError.value.isEmpty ? null : estimatedHoursError.value,
-                      ),
-                    ),
+                  AppTextFormField(
+                    controller: _estimatedHoursController,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => estimatedHoursError.value = '',
+                    style: fieldStyle,
+                    decoration: fieldDec(label: 'Estimated Hours'),
                   ),
+                  AppReactiveFieldError(error: estimatedHoursError),
                   const SizedBox(height: 18),
                   SizedBox(
                     width: double.infinity,

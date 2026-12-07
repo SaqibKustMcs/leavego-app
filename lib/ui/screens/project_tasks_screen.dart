@@ -231,7 +231,7 @@ class _ProjectTasksScreenState extends State<ProjectTasksScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (_appController.projectTasksLoading && tasks.isEmpty)
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
+                  const AppScreenLoader()
                 else if (_appController.projectTasksError != null && tasks.isEmpty)
                   _MessageCard(message: _appController.projectTasksError!, isError: true)
                 else if (tasks.isEmpty)

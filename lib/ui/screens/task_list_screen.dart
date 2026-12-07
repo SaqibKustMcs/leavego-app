@@ -221,7 +221,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
               ),
               const SizedBox(height: 10),
               if (_appController.tasksLoading && tasks.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 30), child: AppLoader())
+                const AppScreenLoader()
               else if (_appController.tasksError != null && tasks.isEmpty)
                 _MessageCard(message: _appController.tasksError!, isError: true)
               else if (tasks.isEmpty)

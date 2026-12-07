@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 /// URL links sent as `links` on task create (replaces local file attachment for API).
 class TaskLinksField extends StatelessWidget {
@@ -105,7 +106,7 @@ class TaskLinksField extends StatelessWidget {
             return AlertDialog(
               backgroundColor: colors.surface,
               title: Text('Add link', style: TextStyle(color: colors.textPrimary)),
-              content: TextField(
+              content: AppTextFormField(
                 controller: controller,
                 autofocus: true,
                 keyboardType: TextInputType.url,
@@ -118,7 +119,7 @@ class TaskLinksField extends StatelessWidget {
                   filled: true,
                   fillColor: colors.inputFill,
                 ),
-                onSubmitted: (_) {
+                onFieldSubmitted: (_) {
                   final normalized = normalizeLink(controller.text);
                   if (normalized == null) {
                     setDialogState(() => errorText = 'Enter a valid http or https URL');

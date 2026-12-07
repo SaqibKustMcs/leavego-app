@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:leavego_app/models/news_response.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
+import 'package:leavego_app/ui/widgets/app_loader.dart';
 import 'package:leavego_app/utils/app_roles.dart';
 
 class NewsDetailScreen extends StatelessWidget {
@@ -146,10 +147,7 @@ class NewsDetailScreen extends StatelessWidget {
                       height: 210,
                       color: loaderColors.surface,
                       alignment: Alignment.center,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: loaderColors.primary,
-                      ),
+                      child: AppButtonLoader(color: loaderColors.primary, size: 28),
                     );
                   },
                   errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),

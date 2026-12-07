@@ -6,6 +6,7 @@ import 'package:leavego_app/ui/screens/select_project_members_screen.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 import 'package:leavego_app/ui/widgets/attachment_row.dart';
 import 'package:leavego_app/ui/widgets/share_with_row.dart';
 import 'package:leavego_app/ui/widgets/task_links_field.dart';
@@ -284,14 +285,11 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
     }
     if (_allowedAssigneeIds.isEmpty) return;
 
-    final result = await Navigator.of(context).push<Set<int>>(
-      MaterialPageRoute(
-        builder: (_) => SelectProjectMembersScreen(
-          initiallySelected: Set<int>.from(_selectedAssigneeIds),
-          allowedUserIds: _allowedAssigneeIds,
-          appBarTitle: 'Select Assignees',
-        ),
-      ),
+    final result = await SelectProjectMembersScreen.showBottomSheet(
+      context,
+      initiallySelected: Set<int>.from(_selectedAssigneeIds),
+      allowedUserIds: _allowedAssigneeIds,
+      appBarTitle: 'Select Assignees',
     );
 
     if (result == null || !mounted) return;
@@ -399,7 +397,7 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
               ),
               const SizedBox(height: 20),
               _singleLineField(
-                child: TextFormField(
+                child: AppTextFormField(
                   controller: _titleController,
                   style: fieldStyle,
                   cursorColor: colors.primary,
@@ -411,7 +409,7 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              TextFormField(
+              AppTextFormField(
                 controller: _descriptionController,
                 minLines: 4,
                 maxLines: 6,
@@ -452,7 +450,7 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
               ),
               const SizedBox(height: 20),
               _singleLineField(
-                child: TextFormField(
+                child: AppTextFormField(
                   controller: _startDateController,
                   readOnly: true,
                   style: fieldStyle,
@@ -475,7 +473,7 @@ class _CreateProjectTaskScreenState extends State<CreateProjectTaskScreen> {
               ),
               const SizedBox(height: 20),
               _singleLineField(
-                child: TextFormField(
+                child: AppTextFormField(
                   controller: _dueDateController,
                   readOnly: true,
                   style: fieldStyle,

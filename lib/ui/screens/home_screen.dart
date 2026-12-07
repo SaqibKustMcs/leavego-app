@@ -12,7 +12,6 @@ import 'package:leavego_app/models/tasks_response.dart';
 import 'package:leavego_app/services/notification_navigation_service.dart';
 import 'package:leavego_app/services/push_notification_service.dart';
 import 'package:leavego_app/ui/models/today_glance_tab.dart';
-import 'package:leavego_app/ui/screens/my_today_tasks_screen.dart';
 import 'package:leavego_app/ui/screens/today_glance_screen.dart';
 import 'package:leavego_app/ui/widgets/today_glance_empty_tasks.dart';
 import 'package:leavego_app/ui/widgets/today_glance_tab_switcher.dart';
@@ -304,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (newsLoading && newsItems.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 14),
-                  child: SizedBox(height: 88, child: AppLoader(size: 28)),
+                  child: SizedBox(height: 140, child: AppLoader(size: 56, fill: true)),
                 )
               else if (newsItems.isNotEmpty)
                 _CompanyUpdateCard(
@@ -325,9 +324,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   inProgress: taskSummary.inProgress,
                   completed: taskSummary.completed,
                   formatCount: _pulseCount,
-                  onViewAll: () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => const MyTodayTasksScreen())),
                 ),
               if (data != null) ...[
                 const SizedBox(height: 14),
@@ -344,7 +340,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
               if (_appController.dashboardLoading && data == null)
-                const Padding(padding: EdgeInsets.only(top: 16), child: AppLoader()),
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: SizedBox(height: 280, child: AppLoader(size: 64, fill: true)),
+                ),
             ],
           ),
         ),
@@ -893,7 +892,7 @@ class _MeetingsGlanceSection extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             if (connectLoading)
-              const AppLoader(size: 28)
+              const AppLoader(size: 56, fill: true)
             else
               TextButton(
                 onPressed: onConnect,
@@ -905,7 +904,7 @@ class _MeetingsGlanceSection extends StatelessWidget {
       );
     }
     if (loading && events.isEmpty) {
-      return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: AppLoader(size: 28));
+      return const SizedBox(height: 160, child: AppLoader(size: 56, fill: true));
     }
     if (events.isEmpty) {
       return const Center(
@@ -1011,7 +1010,7 @@ class _TodayAtGlanceCard extends StatelessWidget {
               connectLoading: connectCalendarLoading,
             )
           else if (loading && tasks.isEmpty)
-            const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: AppLoader(size: 28))
+            const SizedBox(height: 160, child: AppLoader(size: 56, fill: true))
           else if (tasks.isEmpty)
             const Center(
               child: Padding(
@@ -1533,6 +1532,22 @@ class _CompanyUpdateCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                SizedBox(height: 12),
+
+                Padding(
+                  padding: const EdgeInsets.only(left: 18.0),
+                  child: Text(
+                    news.title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 12),
                 IntrinsicHeight(
                   child: Row(
@@ -1578,7 +1593,6 @@ class _WorkPulseCard extends StatelessWidget {
     required this.inProgress,
     required this.completed,
     required this.formatCount,
-    required this.onViewAll,
   });
 
   final String iconAsset;
@@ -1586,7 +1600,6 @@ class _WorkPulseCard extends StatelessWidget {
   final int inProgress;
   final int completed;
   final String Function(int value) formatCount;
-  final VoidCallback onViewAll;
 
   @override
   Widget build(BuildContext context) {
@@ -1621,28 +1634,6 @@ class _WorkPulseCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
                   ),
-                ),
-              ),
-              TextButton(
-                onPressed: onViewAll,
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.textSecondary,
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      'View all ',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w400,
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_ios_sharp, size: 13, color: colors.textSecondary),
-                  ],
                 ),
               ),
             ],

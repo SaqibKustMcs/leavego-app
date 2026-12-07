@@ -6,6 +6,7 @@ import 'package:leavego_app/ui/screens/select_project_members_screen.dart';
 import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 import 'package:leavego_app/ui/widgets/share_with_row.dart';
 
 class CreateProjectScreen extends StatefulWidget {
@@ -184,7 +185,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
 
     final selected = Set<int>.from(_selectedMemberIds);
     final result = await Navigator.of(context).push<Set<int>>(
-      MaterialPageRoute(builder: (_) => SelectProjectMembersScreen(initiallySelected: selected)),
+      MaterialPageRoute(
+        builder: (_) => SelectProjectMembersScreen(initiallySelected: selected),
+      ),
     );
 
     if (result == null || !mounted) return;
@@ -299,7 +302,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               ),
               const SizedBox(height: 20),
               _singleLineField(
-                child: TextFormField(
+                child: AppTextFormField(
                   controller: _nameController,
                   style: fieldStyle,
                   cursorColor: colors.primary,
@@ -314,7 +317,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               ),
               const SizedBox(height: 20),
               _singleLineField(
-                child: TextFormField(
+                child: AppTextFormField(
                   controller: _startDateController,
                   readOnly: true,
                   style: fieldStyle,
@@ -339,7 +342,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               ),
               const SizedBox(height: 20),
               _singleLineField(
-                child: TextFormField(
+                child: AppTextFormField(
                   controller: _dueDateController,
                   readOnly: true,
                   style: fieldStyle,

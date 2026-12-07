@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class TasksResponse {
   const TasksResponse({required this.success, required this.data});
 
@@ -121,6 +123,7 @@ class TaskItem {
     required this.startTime,
     required this.dueDate,
     required this.dueTime,
+    required this.links,
     required this.estimatedHours,
     required this.completionDate,
     required this.isSupportingTask,
@@ -150,6 +153,7 @@ class TaskItem {
   final String? startTime;
   final String? dueDate;
   final String? dueTime;
+  final List<String> links;
   final int estimatedHours;
   final String? completionDate;
   final bool isSupportingTask;
@@ -203,6 +207,7 @@ class TaskItem {
       startTime: json['start_time']?.toString(),
       dueDate: json['due_date']?.toString(),
       dueTime: json['due_time']?.toString(),
+      links: _parseTaskUrlLinks(json['links']),
       estimatedHours: _toInt(json['estimated_hours']),
       completionDate: json['completion_date']?.toString(),
       isSupportingTask: _jsonBool(json['is_supporting_task']),
@@ -221,6 +226,44 @@ class TaskItem {
           ? TaskProjectSummary.fromJson(json['project'] as Map<String, dynamic>)
           : null,
     );
+  }
+
+  /// Task URL list from API (`["https://…"]`). Not pagination `links`.
+  static List<String> _parseTaskUrlLinks(dynamic raw) {
+    if (raw == null) return const <String>[];
+    if (raw is String) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return const <String>[];
+      if (trimmed.startsWith('[')) {
+        try {
+          return _parseTaskUrlLinks(jsonDecode(trimmed));
+        } catch (_) {
+          return _isHttpUrl(trimmed) ? <String>[trimmed] : const <String>[];
+        }
+      }
+      return _isHttpUrl(trimmed) ? <String>[trimmed] : const <String>[];
+    }
+    if (raw is! List) return const <String>[];
+
+    final result = <String>[];
+    for (final item in raw) {
+      if (item is String) {
+        final trimmed = item.trim();
+        if (_isHttpUrl(trimmed)) result.add(trimmed);
+        continue;
+      }
+      if (item is Map<String, dynamic>) {
+        final url = item['url']?.toString().trim() ?? item['link']?.toString().trim();
+        if (url != null && url.isNotEmpty && _isHttpUrl(url)) {
+          result.add(url);
+        }
+      }
+    }
+    return result;
+  }
+
+  static bool _isHttpUrl(String value) {
+    return value.startsWith('http://') || value.startsWith('https://');
   }
 
   static String? _parseLegacyAssignedTo(Map<String, dynamic> json) {

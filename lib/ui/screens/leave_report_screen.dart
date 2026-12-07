@@ -7,6 +7,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 const _statusOptions = <String>[
   'approved',
@@ -321,7 +322,7 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
               ],
               const SizedBox(height: 12),
               if (isLoading && items.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: AppLoader())
+                const AppScreenLoader()
               else if (error != null && items.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -366,7 +367,7 @@ class _LeaveReportScreenState extends State<LeaveReportScreen> {
               if (_appController.leaveReportLoadingMore)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 18),
-                  child: AppLoader(size: 26),
+                  child: AppLoader(size: 48, fill: true),
                 )
               else if (_appController.leaveReportHasMore && items.isNotEmpty)
                 Padding(
@@ -737,7 +738,7 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                   onChanged: (value) => setState(() => _status = value),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                AppTextFormField(
                   controller: _fromController,
                   readOnly: true,
                   style: fieldStyle,
@@ -751,7 +752,7 @@ class _LeaveReportFiltersSheetState extends State<_LeaveReportFiltersSheet> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                AppTextFormField(
                   controller: _toController,
                   readOnly: true,
                   style: fieldStyle,

@@ -65,7 +65,7 @@ class TodayGlanceMeetingsBody extends StatelessWidget {
           if (connectLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: AppLoader()),
+              child: const AppScreenLoader(),
             )
           else
             Center(
@@ -83,7 +83,7 @@ class TodayGlanceMeetingsBody extends StatelessWidget {
       return ListView(
         controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        children: const [SizedBox(height: 120, child: AppLoader(size: 32))],
+        children: const [AppScreenLoader()],
       );
     }
 

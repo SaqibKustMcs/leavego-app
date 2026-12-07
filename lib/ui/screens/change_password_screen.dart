@@ -5,6 +5,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -177,7 +178,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       children: [
         SizedBox(
           height: _fieldHeight,
-          child: TextField(
+          child: AppTextFormField(
             controller: controller,
             obscureText: obscure,
             onChanged: (_) => onChanged(),

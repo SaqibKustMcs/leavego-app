@@ -6,6 +6,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class CreateEmployeeScreen extends StatefulWidget {
   const CreateEmployeeScreen({super.key, this.employee});
@@ -275,7 +276,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _singleLineField(
-              child: TextField(
+              child: AppTextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
                 style: fieldStyle,
@@ -290,7 +291,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
             const SizedBox(height: 20),
             if (_isEditing)
               _singleLineField(
-                child: TextField(
+                child: AppTextFormField(
                   controller: _emailController,
                   enabled: false,
                   style: fieldStyle,
@@ -299,7 +300,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
               )
             else
               _singleLineField(
-                child: TextField(
+                child: AppTextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
@@ -315,7 +316,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
             if (!_isEditing) ...[
               const SizedBox(height: 20),
               _singleLineField(
-                child: TextField(
+                child: AppTextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   style: fieldStyle,
@@ -343,7 +344,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
             ],
             const SizedBox(height: 20),
             _singleLineField(
-              child: TextField(
+              child: AppTextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 style: fieldStyle,
@@ -383,7 +384,7 @@ class _CreateEmployeeScreenState extends State<CreateEmployeeScreen> {
             ),
             const SizedBox(height: 20),
             if (departmentsLoading)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: AppLoader())
+              const AppScreenLoader()
             else if (departmentsError != null)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

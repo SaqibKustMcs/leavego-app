@@ -5,6 +5,7 @@ import 'package:leavego_app/ui/theme/app_colors.dart';
 import 'package:leavego_app/ui/theme/app_theme.dart';
 import 'package:leavego_app/ui/widgets/app_back_button.dart';
 import 'package:leavego_app/ui/widgets/app_loader.dart';
+import 'package:leavego_app/ui/widgets/app_text_field.dart';
 
 class CreateNewsScreen extends StatefulWidget {
   const CreateNewsScreen({super.key});
@@ -158,7 +159,7 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
             const SizedBox(height: 20),
             _fieldBox(
               height: _fieldHeight,
-              child: TextField(
+              child: AppTextFormField(
                 controller: _titleController,
                 style: fieldStyle,
                 cursorColor: colors.primary,
@@ -182,7 +183,7 @@ class _CreateNewsScreenState extends State<CreateNewsScreen> {
             ],
             const SizedBox(height: 16),
             _fieldBox(
-              child: TextField(
+              child: AppTextFormField(
                 controller: _contentController,
                 minLines: 5,
                 maxLines: 8,

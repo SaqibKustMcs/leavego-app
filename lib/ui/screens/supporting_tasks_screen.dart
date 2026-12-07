@@ -245,7 +245,7 @@ class _SupportListTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (loading && items.isEmpty) {
-      return const AppLoader();
+      return const AppLoader(fill: true);
     }
 
     if (error != null && items.isEmpty && !loading) {
@@ -277,7 +277,7 @@ class _SupportListTab extends StatelessWidget {
         if (loading && items.isNotEmpty && index == 0) {
           return const Padding(
             padding: EdgeInsets.only(bottom: 10),
-            child: AppLoader(size: 22),
+            child: AppLoader(size: 40, fill: true),
           );
         }
         final dataIndex = loading && items.isNotEmpty ? index - 1 : index;

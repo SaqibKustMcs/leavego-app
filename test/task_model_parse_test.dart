@@ -17,4 +17,13 @@ void main() {
     expect(response.data.items.first.isAssignedToUserId(2), isTrue);
     expect(response.data.items.first.isAssignedToUserId(99), isFalse);
   });
+
+  test('parses task url links on task item', () {
+    const sample = '''
+{"success":true,"data":{"id":1,"title":"T","links":["https://devbay.ai"],"estimated_hours":0,"is_supporting_task":0}}
+''';
+    final payload = jsonDecode(sample) as Map<String, dynamic>;
+    final task = TaskItem.fromJson(payload['data'] as Map<String, dynamic>);
+    expect(task.links, ['https://devbay.ai']);
+  });
 }

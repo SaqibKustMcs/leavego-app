@@ -140,7 +140,7 @@ class _NewsScreenState extends State<NewsScreen> {
                 ),
               ),
               if (loading && items.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: AppLoader())
+                const AppScreenLoader()
               else if (error != null && items.isEmpty)
                 Text(
                   error,
@@ -153,7 +153,10 @@ class _NewsScreenState extends State<NewsScreen> {
                 )
               else ...[
                 if (loading)
-                  const Padding(padding: EdgeInsets.only(bottom: 10), child: AppLoader(size: 22)),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: AppLoader(size: 48, fill: true),
+                  ),
                 ...List.generate(items.length, (index) {
                   final item = items[index];
                   return _NewsCard(
