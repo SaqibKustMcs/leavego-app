@@ -12,6 +12,7 @@ class SelectProjectMembersScreen extends StatefulWidget {
     super.key,
     required this.initiallySelected,
     this.allowedUserIds,
+    this.lockedMemberIds = const <int>{},
     this.maxSelections,
     this.appBarTitle = 'Select Members',
     this.asBottomSheet = false,
@@ -19,6 +20,8 @@ class SelectProjectMembersScreen extends StatefulWidget {
 
   final Set<int> initiallySelected;
   final Set<int>? allowedUserIds;
+  /// Cannot be removed (e.g. project creator). Used for project member pick only.
+  final Set<int> lockedMemberIds;
   final int? maxSelections;
   final String appBarTitle;
   final bool asBottomSheet;
@@ -27,6 +30,7 @@ class SelectProjectMembersScreen extends StatefulWidget {
     BuildContext context, {
     required Set<int> initiallySelected,
     Set<int>? allowedUserIds,
+    Set<int> lockedMemberIds = const <int>{},
     int? maxSelections,
     String appBarTitle = 'Select Members',
   }) {
@@ -49,6 +53,7 @@ class SelectProjectMembersScreen extends StatefulWidget {
             child: SelectProjectMembersScreen(
               initiallySelected: initiallySelected,
               allowedUserIds: allowedUserIds,
+              lockedMemberIds: lockedMemberIds,
               maxSelections: maxSelections,
               appBarTitle: appBarTitle,
               asBottomSheet: true,
@@ -83,7 +88,7 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
   void initState() {
     super.initState();
     _appController = Get.find<AppController>();
-    _selected = Set<int>.from(widget.initiallySelected);
+    _selected = Set<int>.from(widget.initiallySelected)..addAll(widget.lockedMemberIds);
     _appController.addListener(_onUpdate);
     if (_appController.users.isEmpty && !_appController.usersLoading) {
       _appController.loadUsers();
@@ -162,6 +167,7 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
   void _toggleUser(int id) {
     setState(() {
       if (_selected.contains(id)) {
+        if (widget.lockedMemberIds.contains(id)) return;
         _selected.remove(id);
         return;
       }
@@ -186,9 +192,7 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
     if (allUsers.isEmpty) return;
     setState(() {
       if (_allEmployeesSelected(allUsers)) {
-        for (final user in allUsers) {
-          _selected.remove(user.id);
-        }
+        _selected.removeWhere((id) => !widget.lockedMemberIds.contains(id));
       } else {
         for (final user in allUsers) {
           _selected.add(user.id);
@@ -335,7 +339,9 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
                             user: user,
                             avatarColor: _avatarColor(user.id),
                             initial: _initial(user),
-                            onRemove: () => setState(() => _selected.remove(user.id)),
+                            onRemove: widget.lockedMemberIds.contains(user.id)
+                                ? null
+                                : () => setState(() => _selected.remove(user.id)),
                           ),
                         )
                         .toList(),
@@ -442,13 +448,14 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
                               itemBuilder: (context, index) {
                                 final user = filtered[index];
                                 final isSelected = _selected.contains(user.id);
+                                final isLocked = widget.lockedMemberIds.contains(user.id);
                                 final displayName = user.name.isEmpty ? user.email : user.name;
                                 return Material(
                                   color: isSelected
                                       ? colors.chipBackgroundAlt.withValues(alpha: 0.55)
                                       : Colors.transparent,
                                   child: InkWell(
-                                    onTap: () => _toggleUser(user.id),
+                                    onTap: isLocked && isSelected ? null : () => _toggleUser(user.id),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 14,
@@ -500,11 +507,13 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
                                             ),
                                           ),
                                           Icon(
-                                            isSelected
+                                            isLocked && isSelected
+                                                ? Icons.lock_rounded
+                                                : isSelected
                                                 ? Icons.check_circle_rounded
                                                 : Icons.circle_outlined,
                                             color: isSelected ? colors.primary : colors.iconMuted,
-                                            size: 22,
+                                            size: isLocked && isSelected ? 20 : 22,
                                           ),
                                         ],
                                       ),
@@ -527,13 +536,13 @@ class _MemberChip extends StatelessWidget {
     required this.user,
     required this.avatarColor,
     required this.initial,
-    required this.onRemove,
+    this.onRemove,
   });
 
   final AppUserItem user;
   final Color avatarColor;
   final String initial;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -576,17 +585,18 @@ class _MemberChip extends StatelessWidget {
               ),
             ),
           ),
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onRemove,
-              borderRadius: BorderRadius.circular(999),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 18, color: colors.textSecondary),
+          if (onRemove != null)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onRemove,
+                borderRadius: BorderRadius.circular(999),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(Icons.close_rounded, size: 18, color: colors.textSecondary),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

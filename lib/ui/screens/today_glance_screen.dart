@@ -44,6 +44,16 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
+    final tab = _appController.todayGlanceTab;
+    if (tab == TodayGlanceTab.activeTasks) {
+      if (_appController.myActiveTasksLoadingMore || !_appController.myActiveTasksHasMore) return;
+      final position = _scrollController.position;
+      if (position.pixels >= position.maxScrollExtent - 200) {
+        _appController.loadMoreMyActiveTasks();
+      }
+      return;
+    }
+    if (tab != TodayGlanceTab.tasks) return;
     if (_appController.myTodayTasksLoadingMore || !_appController.myTodayTasksHasMore) return;
     final position = _scrollController.position;
     if (position.pixels >= position.maxScrollExtent - 200) {
@@ -83,7 +93,9 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
     _appController.setTodayGlanceTab(tab);
     if (tab == TodayGlanceTab.meetings) {
       unawaited(_prepareMeetingsGlance());
+      return;
     }
+    unawaited(_appController.ensureTodayGlanceTabData(tab));
   }
 
   Future<void> _prepareMeetingsGlance() async {
@@ -95,8 +107,13 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
   }
 
   Future<void> _onRefresh() async {
-    if (_appController.todayGlanceTab == TodayGlanceTab.meetings) {
+    final tab = _appController.todayGlanceTab;
+    if (tab == TodayGlanceTab.meetings) {
       await _appController.ensureGoogleCalendarReady(refreshEvents: true);
+      return;
+    }
+    if (tab == TodayGlanceTab.activeTasks) {
+      await _appController.loadMyActiveTasks(refresh: true);
       return;
     }
     await _appController.loadMyTodayTasks(refresh: true, applyPriorityFilter: false);
@@ -143,9 +160,21 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
     final colors = AppColors.of(context);
     final theme = Theme.of(context);
     final tab = _appController.todayGlanceTab;
-    final tasks = _appController.myTodayTasks;
-    final loading = _appController.myTodayTasksLoading;
-    final error = _appController.myTodayTasksError;
+    final tasks = tab == TodayGlanceTab.activeTasks
+        ? _appController.myActiveTasks
+        : _appController.myTodayTasks;
+    final loading = tab == TodayGlanceTab.activeTasks
+        ? _appController.myActiveTasksLoading
+        : _appController.myTodayTasksLoading;
+    final error = tab == TodayGlanceTab.activeTasks
+        ? _appController.myActiveTasksError
+        : _appController.myTodayTasksError;
+    final loadingMore = tab == TodayGlanceTab.activeTasks
+        ? _appController.myActiveTasksLoadingMore
+        : _appController.myTodayTasksLoadingMore;
+    final emptyMessage = tab == TodayGlanceTab.activeTasks
+        ? 'No pending tasks assigned to you.'
+        : null;
 
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
@@ -192,8 +221,9 @@ class _TodayGlanceScreenState extends State<TodayGlanceScreen> {
                       scrollController: _scrollController,
                       tasks: tasks,
                       loading: loading && tasks.isEmpty,
-                      loadingMore: _appController.myTodayTasksLoadingMore,
+                      loadingMore: loadingMore,
                       error: error,
+                      emptyMessage: emptyMessage,
                       weekdayFor: _weekdayLabel,
                       timeFor: _timeLabel,
                       assignmentFor: _assignmentLine,
@@ -214,6 +244,7 @@ class _TasksGlanceList extends StatelessWidget {
     required this.loading,
     required this.loadingMore,
     required this.error,
+    this.emptyMessage,
     required this.weekdayFor,
     required this.timeFor,
     required this.assignmentFor,
@@ -225,6 +256,7 @@ class _TasksGlanceList extends StatelessWidget {
   final bool loading;
   final bool loadingMore;
   final String? error;
+  final String? emptyMessage;
   final String Function(TaskItem) weekdayFor;
   final String Function(TaskItem) timeFor;
   final String Function(TaskItem) assignmentFor;
@@ -260,8 +292,12 @@ class _TasksGlanceList extends StatelessWidget {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 96),
-        children: const [
-          Center(child: TodayGlanceEmptyTasks()),
+        children: [
+          Center(
+            child: TodayGlanceEmptyTasks(
+              message: emptyMessage ?? 'No tasks due today.',
+            ),
+          ),
         ],
       );
     }

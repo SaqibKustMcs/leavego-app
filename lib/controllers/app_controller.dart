@@ -142,6 +142,14 @@ class AppController extends ChangeNotifier {
   int myTodayTasksTotal = 0;
   bool myTodayTasksHasMore = false;
   String? myTodayTasksPriorityFilter;
+  bool myActiveTasksLoading = false;
+  bool myActiveTasksLoadingMore = false;
+  String? myActiveTasksError;
+  List<TaskItem> myActiveTasks = <TaskItem>[];
+  int myActiveTasksCurrentPage = 1;
+  int myActiveTasksLastPage = 1;
+  int myActiveTasksTotal = 0;
+  bool myActiveTasksHasMore = false;
   TodayGlanceTab todayGlanceTab = TodayGlanceTab.tasks;
 
   /// Highest open "due today" count seen today; used for completed/total progress.
@@ -204,6 +212,21 @@ class AppController extends ChangeNotifier {
     if (todayGlanceTab == tab) return;
     todayGlanceTab = tab;
     notifyListeners();
+  }
+
+  Future<void> ensureTodayGlanceTabData(TodayGlanceTab tab) async {
+    switch (tab) {
+      case TodayGlanceTab.tasks:
+        if (myTodayTasks.isEmpty && !myTodayTasksLoading) {
+          await loadMyTodayTasks(refresh: true, applyPriorityFilter: false);
+        }
+      case TodayGlanceTab.activeTasks:
+        if (myActiveTasks.isEmpty && !myActiveTasksLoading) {
+          await loadMyActiveTasks(refresh: true);
+        }
+      case TodayGlanceTab.meetings:
+        break;
+    }
   }
 
   void _resetGoogleCalendarState() {
@@ -471,6 +494,89 @@ class AppController extends ChangeNotifier {
     myTodayTasksHasMore = page.hasMore || page.currentPage < page.lastPage;
     myTodayTasksTotal = myTodayTasks.length;
     _syncMyTodayTasksProgressTotals();
+  }
+
+  void _applyMyActiveTasksPage(TasksPageData page, {required bool append}) {
+    final assignedOnly = _filterTasksAssignedToMe(page.items);
+    myActiveTasks = append ? <TaskItem>[...myActiveTasks, ...assignedOnly] : assignedOnly;
+    myActiveTasksCurrentPage = page.currentPage;
+    myActiveTasksLastPage = page.lastPage;
+    myActiveTasksHasMore = page.hasMore || page.currentPage < page.lastPage;
+    myActiveTasksTotal = page.total > 0 ? page.total : myActiveTasks.length;
+  }
+
+  Future<void> loadMyActiveTasks({bool refresh = false, bool silent = false}) async {
+    if (refresh) {
+      myActiveTasksCurrentPage = 1;
+      myActiveTasksLastPage = 1;
+      myActiveTasksTotal = 0;
+      myActiveTasksHasMore = false;
+      if (!silent) {
+        myActiveTasks = <TaskItem>[];
+      }
+    }
+
+    if (!silent) {
+      myActiveTasksLoading = true;
+      myActiveTasksError = null;
+      notifyListeners();
+    }
+
+    try {
+      if (meData == null) {
+        await loadMe();
+      }
+      final token = await _token();
+      if (token == null || token.isEmpty) {
+        throw Exception('Token not found. Please login again.');
+      }
+      final page = await _apiService.myPendingDueTasks(
+        token: token,
+        page: 1,
+        perPage: 20,
+        myTasksOnly: true,
+      );
+      _applyMyActiveTasksPage(page, append: false);
+    } catch (e) {
+      if (!silent) {
+        myActiveTasksError = e.toString().replaceFirst('Exception: ', '');
+      }
+    } finally {
+      if (!silent) {
+        myActiveTasksLoading = false;
+      }
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreMyActiveTasks() async {
+    if (myActiveTasksLoadingMore || myActiveTasksLoading || !myActiveTasksHasMore) return;
+
+    myActiveTasksLoadingMore = true;
+    notifyListeners();
+
+    try {
+      final nextPage = myActiveTasksCurrentPage + 1;
+      final token = await _token();
+      if (token == null || token.isEmpty) {
+        throw Exception('Token not found. Please login again.');
+      }
+      if (meData == null) {
+        await loadMe();
+      }
+      final page = await _apiService.myPendingDueTasks(
+        token: token,
+        page: nextPage,
+        perPage: 20,
+        myTasksOnly: true,
+      );
+      _applyMyActiveTasksPage(page, append: true);
+    } catch (e) {
+      myActiveTasksError = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      myActiveTasksLoadingMore = false;
+      notifyListeners();
+    }
   }
 
   /// Next Up on homepage: earliest due date/time among open tasks.

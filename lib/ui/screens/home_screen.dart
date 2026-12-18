@@ -67,7 +67,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _appController.setTodayGlanceTab(tab);
     if (tab == TodayGlanceTab.meetings) {
       unawaited(_prepareMeetingsGlanceOnHome());
+      return;
     }
+    unawaited(_appController.ensureTodayGlanceTabData(tab));
   }
 
   Future<void> _prepareMeetingsGlanceOnHome() async {
@@ -997,7 +999,13 @@ class _TodayAtGlanceCard extends StatelessWidget {
                   ),
                 ),
               ),
-              TodayGlanceTabSwitcher(compact: true, selected: selectedTab, onChanged: onTabChanged),
+              TodayGlanceTabSwitcher(
+                compact: true,
+                showActiveTab: false,
+                tasksTabLabel: 'Tasks',
+                selected: selectedTab,
+                onChanged: onTabChanged,
+              ),
             ],
           ),
           const SizedBox(height: 16),

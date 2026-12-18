@@ -9,16 +9,44 @@ class TodayGlanceTabSwitcher extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.compact = false,
+    this.showActiveTab = true,
+    this.tasksTabLabel,
   });
 
   final TodayGlanceTab selected;
   final ValueChanged<TodayGlanceTab> onChanged;
   final bool compact;
+  /// Home: false (Tasks + Meetings only). View All: true (Today + Active + Meetings).
+  final bool showActiveTab;
+  final String? tasksTabLabel;
+
+  List<TodayGlanceTab> get _visibleTabs => showActiveTab
+      ? TodayGlanceTab.values
+      : const [TodayGlanceTab.tasks, TodayGlanceTab.meetings];
+
+  TodayGlanceTab get _displaySelected {
+    if (!showActiveTab && selected == TodayGlanceTab.activeTasks) {
+      return TodayGlanceTab.tasks;
+    }
+    return selected;
+  }
+
+  String _labelFor(TodayGlanceTab tab) {
+    if (tab == TodayGlanceTab.tasks && tasksTabLabel != null) {
+      return tasksTabLabel!;
+    }
+    return tab.label;
+  }
 
   @override
   Widget build(BuildContext context) {
     if (compact) {
-      return _CompactGlanceDropdown(selected: selected, onChanged: onChanged);
+      return _CompactGlanceDropdown(
+        selected: _displaySelected,
+        onChanged: onChanged,
+        visibleTabs: _visibleTabs,
+        labelFor: _labelFor,
+      );
     }
 
     return Container(
@@ -29,17 +57,16 @@ class TodayGlanceTabSwitcher extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _Segment(
-            label: TodayGlanceTab.tasks.label,
-            selected: selected == TodayGlanceTab.tasks,
-            onTap: () => onChanged(TodayGlanceTab.tasks),
-          ),
-          const SizedBox(width: 12),
-          _Segment(
-            label: TodayGlanceTab.meetings.label,
-            selected: selected == TodayGlanceTab.meetings,
-            onTap: () => onChanged(TodayGlanceTab.meetings),
-          ),
+          for (var i = 0; i < _visibleTabs.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: _Segment(
+                label: _labelFor(_visibleTabs[i]),
+                selected: _displaySelected == _visibleTabs[i],
+                onTap: () => onChanged(_visibleTabs[i]),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -62,7 +89,6 @@ class _Segment extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: AnimatedContainer(
-          width: 118,
           duration: const Duration(milliseconds: 180),
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -84,10 +110,17 @@ class _Segment extends StatelessWidget {
 }
 
 class _CompactGlanceDropdown extends StatelessWidget {
-  const _CompactGlanceDropdown({required this.selected, required this.onChanged});
+  const _CompactGlanceDropdown({
+    required this.selected,
+    required this.onChanged,
+    required this.visibleTabs,
+    required this.labelFor,
+  });
 
   final TodayGlanceTab selected;
   final ValueChanged<TodayGlanceTab> onChanged;
+  final List<TodayGlanceTab> visibleTabs;
+  final String Function(TodayGlanceTab tab) labelFor;
 
   @override
   Widget build(BuildContext context) {
@@ -102,12 +135,12 @@ class _CompactGlanceDropdown extends StatelessWidget {
         side: BorderSide(color: colors.border, width: 0.5),
       ),
       itemBuilder: (context) {
-        return TodayGlanceTab.values
+        return visibleTabs
             .map(
               (tab) => PopupMenuItem<TodayGlanceTab>(
                 value: tab,
                 child: Text(
-                  tab.label,
+                  labelFor(tab),
                   style: TextStyle(
                     fontWeight: tab == selected ? FontWeight.w700 : FontWeight.w500,
                     color: colors.textPrimary,
@@ -125,7 +158,7 @@ class _CompactGlanceDropdown extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              selected.label,
+              labelFor(selected),
               style: TextStyle(
                 color: colors.textOnPrimary,
                 fontWeight: FontWeight.w600,

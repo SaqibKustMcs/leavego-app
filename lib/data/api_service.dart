@@ -1261,12 +1261,24 @@ class ApiService {
     int page = 1,
     int perPage = 20,
     String? priority,
+    String? status,
+    String? fromDate,
+    String? toDate,
     bool myTasksOnly = true,
   }) async {
     final query = <String>['page=$page', 'per_page=$perPage'];
     if (myTasksOnly) query.add('my_tasks=1');
     if (priority != null && priority.trim().isNotEmpty) {
       query.add('priority=${Uri.encodeQueryComponent(priority.trim())}');
+    }
+    if (status != null && status.trim().isNotEmpty) {
+      query.add('status=${Uri.encodeQueryComponent(status.trim())}');
+    }
+    if (fromDate != null && fromDate.trim().isNotEmpty) {
+      query.add('from_date=${Uri.encodeQueryComponent(fromDate.trim())}');
+    }
+    if (toDate != null && toDate.trim().isNotEmpty) {
+      query.add('to_date=${Uri.encodeQueryComponent(toDate.trim())}');
     }
 
     final result = await _dataService.get(

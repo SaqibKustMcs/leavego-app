@@ -45,7 +45,35 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     _appController = Get.find<AppController>();
     _appController.addListener(_onUpdate);
     _appController.loadUsers();
+    if (_appController.meData == null) {
+      _appController.loadMe();
+    }
     _prefillFromProject();
+    _ensureProjectCreatorInMembers();
+  }
+
+  /// Project creator must stay a member (create: current user; edit: original creator).
+  int? get _lockedProjectCreatorId {
+    if (_isEditing) {
+      final creatorId = widget.project?.creator?.id;
+      if (creatorId != null && creatorId > 0) return creatorId;
+      final legacy = int.tryParse(widget.project?.createdBy ?? '');
+      if (legacy != null && legacy > 0) return legacy;
+    }
+    final meId = _appController.meData?.id;
+    if (meId != null && meId > 0) return meId;
+    return null;
+  }
+
+  Set<int> get _lockedProjectCreatorIds {
+    final id = _lockedProjectCreatorId;
+    if (id == null) return const <int>{};
+    return <int>{id};
+  }
+
+  void _ensureProjectCreatorInMembers() {
+    final id = _lockedProjectCreatorId;
+    if (id != null) _selectedMemberIds.add(id);
   }
 
   void _prefillFromProject() {
@@ -63,6 +91,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     _selectedMemberIds
       ..clear()
       ..addAll(project.members.map((m) => m.id));
+    _ensureProjectCreatorInMembers();
   }
 
   String _toYmd(String? raw) {
@@ -79,7 +108,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   }
 
   void _onUpdate() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _ensureProjectCreatorInMembers();
+    setState(() {});
   }
 
   @override
@@ -183,10 +214,14 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
       if (!mounted) return;
     }
 
+    _ensureProjectCreatorInMembers();
     final selected = Set<int>.from(_selectedMemberIds);
     final result = await Navigator.of(context).push<Set<int>>(
       MaterialPageRoute(
-        builder: (_) => SelectProjectMembersScreen(initiallySelected: selected),
+        builder: (_) => SelectProjectMembersScreen(
+          initiallySelected: selected,
+          lockedMemberIds: _lockedProjectCreatorIds,
+        ),
       ),
     );
 
@@ -194,12 +229,15 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     setState(() {
       _selectedMemberIds
         ..clear()
-        ..addAll(result);
+        ..addAll(result)
+        ..addAll(_lockedProjectCreatorIds);
     });
   }
 
   Future<void> _submit() async {
     if (_formKey.currentState?.validate() != true) return;
+
+    _ensureProjectCreatorInMembers();
 
     if (_selectedMemberIds.isEmpty) {
       ScaffoldMessenger.of(
