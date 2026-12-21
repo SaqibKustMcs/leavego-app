@@ -29,11 +29,11 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onResume() {
+        super.onResume()
         if (shouldRestartAfterApkUpdate()) {
             restartProcessAfterApkUpdate()
             return
         }
-        super.onResume()
         recordInstalledApkFingerprint()
     }
 
@@ -71,7 +71,8 @@ class MainActivity : FlutterActivity() {
 
     private fun recordInstalledApkFingerprint() {
         val current = apkFingerprint() ?: return
-        restartPrefs().edit().putString(KEY_APK_FINGERPRINT, current).apply()
+        // commit() — apply() can lose the write before exitProcess() and cause a restart loop.
+        restartPrefs().edit().putString(KEY_APK_FINGERPRINT, current).commit()
     }
 
     private fun restartProcessAfterApkUpdate() {

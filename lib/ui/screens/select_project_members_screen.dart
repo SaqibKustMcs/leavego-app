@@ -20,6 +20,7 @@ class SelectProjectMembersScreen extends StatefulWidget {
 
   final Set<int> initiallySelected;
   final Set<int>? allowedUserIds;
+
   /// Cannot be removed (e.g. project creator). Used for project member pick only.
   final Set<int> lockedMemberIds;
   final int? maxSelections;
@@ -188,6 +189,17 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
     return allUsers.every((user) => _selected.contains(user.id));
   }
 
+  bool? _selectAllCheckboxValue(List<AppUserItem> allUsers) {
+    if (allUsers.isEmpty) return false;
+    var selectedCount = 0;
+    for (final user in allUsers) {
+      if (_selected.contains(user.id)) selectedCount++;
+    }
+    if (selectedCount == 0) return false;
+    if (selectedCount == allUsers.length) return true;
+    return null;
+  }
+
   void _toggleSelectAll(List<AppUserItem> allUsers) {
     if (allUsers.isEmpty) return;
     setState(() {
@@ -328,23 +340,24 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
                 ),
               ),
               if (selectedUsers.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: selectedUsers
-                        .map(
-                          (user) => _MemberChip(
-                            user: user,
-                            avatarColor: _avatarColor(user.id),
-                            initial: _initial(user),
-                            onRemove: widget.lockedMemberIds.contains(user.id)
-                                ? null
-                                : () => setState(() => _selected.remove(user.id)),
-                          ),
-                        )
-                        .toList(),
+                SizedBox(
+                  height: 44,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    itemCount: selectedUsers.length,
+                    separatorBuilder: (context, index) => const SizedBox(width: 10),
+                    itemBuilder: (context, index) {
+                      final user = selectedUsers[index];
+                      return _MemberChip(
+                        user: user,
+                        avatarColor: _avatarColor(user.id),
+                        initial: _initial(user),
+                        onRemove: widget.lockedMemberIds.contains(user.id)
+                            ? null
+                            : () => setState(() => _selected.remove(user.id)),
+                      );
+                    },
                   ),
                 ),
               if (_appController.usersError != null && allUsers.isEmpty)
@@ -406,17 +419,34 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
                       ),
                     ),
                     if (_canSelectAll)
-                      TextButton(
-                        onPressed: allUsers.isEmpty ? null : () => _toggleSelectAll(allUsers),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.primary,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                        child: Text(
-                          _allEmployeesSelected(allUsers) ? 'Deselect all' : 'Select all',
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                      InkWell(
+                        onTap: allUsers.isEmpty ? null : () => _toggleSelectAll(allUsers),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _allEmployeesSelected(allUsers) ? 'Deselect All' : 'Select All',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  color: colors.primary,
+                                ),
+                              ),
+                              Checkbox(
+                                tristate: true,
+                                value: _selectAllCheckboxValue(allUsers),
+                                activeColor: colors.primary,
+                                visualDensity: VisualDensity.compact,
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                onChanged: allUsers.isEmpty
+                                    ? null
+                                    : (_) => _toggleSelectAll(allUsers),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                   ],
@@ -455,7 +485,9 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
                                       ? colors.chipBackgroundAlt.withValues(alpha: 0.55)
                                       : Colors.transparent,
                                   child: InkWell(
-                                    onTap: isLocked && isSelected ? null : () => _toggleUser(user.id),
+                                    onTap: isLocked && isSelected
+                                        ? null
+                                        : () => _toggleUser(user.id),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 14,
@@ -506,14 +538,23 @@ class _SelectProjectMembersScreenState extends State<SelectProjectMembersScreen>
                                               ],
                                             ),
                                           ),
-                                          Icon(
-                                            isLocked && isSelected
-                                                ? Icons.lock_rounded
-                                                : isSelected
-                                                ? Icons.check_circle_rounded
-                                                : Icons.circle_outlined,
-                                            color: isSelected ? colors.primary : colors.iconMuted,
-                                            size: isLocked && isSelected ? 20 : 22,
+                                          if (isLocked && isSelected)
+                                            Padding(
+                                              padding: const EdgeInsets.only(right: 4),
+                                              child: Icon(
+                                                Icons.lock_rounded,
+                                                color: colors.iconMuted,
+                                                size: 20,
+                                              ),
+                                            ),
+                                          Checkbox(
+                                            value: isSelected,
+                                            activeColor: colors.primary,
+                                            visualDensity: VisualDensity.compact,
+                                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                            onChanged: isLocked && isSelected
+                                                ? null
+                                                : (_) => _toggleUser(user.id),
                                           ),
                                         ],
                                       ),

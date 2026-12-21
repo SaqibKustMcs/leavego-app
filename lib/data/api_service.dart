@@ -526,9 +526,13 @@ class ApiService {
       throw Exception(_extractMessage(payload) ?? 'Failed to load unread count');
     }
 
-    final unread = payload['unread'];
-    if (unread is int) return unread;
-    if (unread is String) return int.tryParse(unread) ?? 0;
+    final unread = _extractUnreadCount(payload);
+    if (unread != null) return unread;
+    final nested = payload['data'];
+    if (nested is Map<String, dynamic>) {
+      final fromNested = _extractUnreadCount(nested);
+      if (fromNested != null) return fromNested;
+    }
     return 0;
   }
 
@@ -1435,6 +1439,18 @@ class ApiService {
       }
     }
     return result;
+  }
+
+  int? _extractUnreadCount(Map<String, dynamic> payload) {
+    for (final key in <String>['unread', 'unread_count', 'unreadCount', 'count']) {
+      final value = payload[key];
+      if (value is int) return value;
+      if (value is String) {
+        final parsed = int.tryParse(value.trim());
+        if (parsed != null) return parsed;
+      }
+    }
+    return null;
   }
 
   String? _extractMessage(Map<String, dynamic> payload) {

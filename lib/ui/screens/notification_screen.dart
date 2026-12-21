@@ -190,6 +190,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     final colors = AppColors.of(context);
     final notifications = _filtered(_appController.notifications);
     final grouped = _groupBySection(notifications);
+    final unreadTotal = _appController.unreadCount;
 
     return Scaffold(
       backgroundColor: colors.scaffoldBackground,
@@ -227,7 +228,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       ),
                     ),
                   ),
-                  if (_appController.unreadCount != 0)
+                  if (unreadTotal != 0)
                     TextButton(
                       onPressed: _appController.notificationsReadAllLoading ? null : _readAll,
                       style: TextButton.styleFrom(foregroundColor: colors.primary),
@@ -332,16 +333,20 @@ class _NotificationFilterTabs extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _NotificationFilterTab(
-            label: 'All',
-            selected: selected == _NotificationFilter.all,
-            onTap: () => onSelected(_NotificationFilter.all),
+          Expanded(
+            child: _NotificationFilterTab(
+              label: 'All',
+              selected: selected == _NotificationFilter.all,
+              onTap: () => onSelected(_NotificationFilter.all),
+            ),
           ),
           const SizedBox(width: 12),
-          _NotificationFilterTab(
-            label: 'Mentions',
-            selected: selected == _NotificationFilter.mentions,
-            onTap: () => onSelected(_NotificationFilter.mentions),
+          Expanded(
+            child: _NotificationFilterTab(
+              label: 'Mentions',
+              selected: selected == _NotificationFilter.mentions,
+              onTap: () => onSelected(_NotificationFilter.mentions),
+            ),
           ),
         ],
       ),
@@ -367,7 +372,7 @@ class _NotificationFilterTab extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
           height: 40,
-          width: 118,
+          width: double.infinity,
           child: Center(
             child: Text(
               label,
@@ -404,82 +409,108 @@ class _NotificationRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isUnread = !item.isRead;
-    final icon = Image.asset(_circleIcon, width: 20, height: 20, fit: BoxFit.contain);
+    final isUnread = item.isUnread;
+    final iconAsset = Image.asset(_circleIcon, width: 20, height: 20, fit: BoxFit.contain);
+    final icon = ColorFiltered(
+      colorFilter: ColorFilter.mode(
+        isUnread ? colors.primary : colors.primary.withValues(alpha: 0.72),
+        BlendMode.srcIn,
+      ),
+      child: iconAsset,
+    );
 
     return Column(
       children: [
-        InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: isDark
-                      ? ColorFiltered(
-                          colorFilter: ColorFilter.mode(
-                            isUnread ? colors.primary : colors.iconMuted,
-                            BlendMode.srcIn,
-                          ),
-                          child: icon,
-                        )
-                      : icon,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: isUnread ? FontWeight.w700 : FontWeight.w600,
-                          color: colors.textPrimary,
-                          fontSize: 14,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          if (item.message.isNotEmpty)
+        Material(
+          color: isUnread ? colors.chipBackground.withValues(alpha: 0.55) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: icon,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
                             Expanded(
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      item.message,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: colors.textSecondary,
-                                        fontWeight: FontWeight.w400,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
+                              child: Text(
+                                item.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: isUnread ? FontWeight.w700 : FontWeight.w600,
+                                  color: colors.textPrimary,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
-                          Text(
-                            timestamp,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.textSecondary,
-                              fontWeight: FontWeight.w400,
-                              fontSize: 14,
+                            if (isUnread) ...[
+                              const SizedBox(width: 8),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: colors.primary,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  child: Text(
+                                    'New',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: colors.textOnPrimary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 10,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (item.message.isNotEmpty)
+                              Expanded(
+                                child: Text(
+                                  item.message,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.textSecondary,
+                                    fontWeight: isUnread ? FontWeight.w500 : FontWeight.w400,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(width: 8),
+                            Text(
+                              timestamp,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.textSecondary,
+                                fontWeight: FontWeight.w400,
+                                fontSize: 12,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

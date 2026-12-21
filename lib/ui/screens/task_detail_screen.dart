@@ -89,13 +89,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     return assignedBy > 0 && assignedBy == meId;
   }
 
-  String _preferredStatusForUser(TaskItem task, {required bool isAssignee}) {
-    if (isAssignee && task.myAssignment != null && task.myAssignment!.status.trim().isNotEmpty) {
-      return task.myAssignment!.status;
-    }
-    return task.status;
-  }
-
   String? _toAbsoluteUrl(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
     final value = raw.trim();
@@ -226,9 +219,9 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     });
   }
 
-  Future<void> _updateStatus(String fallbackStatus) async {
-    final toSubmit = (_selectedStatus ?? fallbackStatus).trim();
-    if (toSubmit.isEmpty) return;
+  Future<void> _updateStatus() async {
+    final toSubmit = _selectedStatus?.trim();
+    if (toSubmit == null || toSubmit.isEmpty) return;
 
     final response = await _appController.updateTaskStatus(taskId: widget.taskId, status: toSubmit);
 
@@ -274,29 +267,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     );
   }
 
-  String _formatDate(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return '-';
-    try {
-      final date = DateTime.parse(raw).toLocal();
-      const months = <String>[
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ];
-      return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
-    } catch (_) {
-      return raw;
-    }
-  }
+  String _formatDate(String? raw) => TaskDateTimeFormat.formatInstant(raw);
 
   String _toLabel(String raw) {
     if (raw.trim().isEmpty) return '-';
@@ -363,62 +334,35 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
   }
 
   String _formatTimelineDate(String? dateRaw, String? timeRaw) {
-    final formatted = TaskDateTimeFormat.formatDateTime(date: dateRaw, time: timeRaw);
-    if (formatted == '-') return '-';
-    final parsed = _tryParseDisplayDateTime(formatted);
-    if (parsed == null) return formatted;
-    const months = <String>[
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final day = parsed.day.toString().padLeft(2, '0');
-    final month = months[parsed.month - 1];
-    final year = parsed.year;
-    final hasTime =
-        formatted.contains(':') && (formatted.contains('AM') || formatted.contains('PM'));
-    if (hasTime) {
-      final hour12 = parsed.hour == 0 ? 12 : (parsed.hour > 12 ? parsed.hour - 12 : parsed.hour);
-      final minute = parsed.minute.toString().padLeft(2, '0');
-      final period = parsed.hour >= 12 ? 'PM' : 'AM';
-      return '$day $month, $year, ${hour12.toString().padLeft(2, '0')}:$minute $period';
-    }
-    return '$day $month, $year';
-  }
-
-  DateTime? _tryParseDisplayDateTime(String raw) {
-    final amPmMatch = RegExp(
-      r'^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$',
-      caseSensitive: false,
-    ).firstMatch(raw.trim());
-    if (amPmMatch != null) {
-      final year = int.parse(amPmMatch.group(1)!);
-      final month = int.parse(amPmMatch.group(2)!);
-      final day = int.parse(amPmMatch.group(3)!);
-      var hour = int.parse(amPmMatch.group(4)!);
-      final minute = int.parse(amPmMatch.group(5)!);
-      final period = amPmMatch.group(6)!.toUpperCase();
-      if (period == 'AM') {
-        if (hour == 12) hour = 0;
-      } else if (hour != 12) {
-        hour += 12;
+    final local = TaskDateTimeFormat.parseTaskLocalDateTime(date: dateRaw, time: timeRaw);
+    if (local != null) {
+      const months = <String>[
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      final day = local.day.toString().padLeft(2, '0');
+      final month = months[local.month - 1];
+      final year = local.year;
+      final hasTime = timeRaw != null && timeRaw.trim().isNotEmpty;
+      if (hasTime) {
+        final hour12 = local.hour == 0 ? 12 : (local.hour > 12 ? local.hour - 12 : local.hour);
+        final minute = local.minute.toString().padLeft(2, '0');
+        final period = local.hour >= 12 ? 'PM' : 'AM';
+        return '$day $month, $year, ${hour12.toString().padLeft(2, '0')}:$minute $period';
       }
-      return DateTime(year, month, day, hour, minute);
+      return '$day $month, $year';
     }
-    try {
-      return DateTime.parse(raw.contains(' ') ? raw.replaceFirst(' ', 'T') : raw).toLocal();
-    } catch (_) {
-      return null;
-    }
+    return TaskDateTimeFormat.formatDateTime(date: dateRaw, time: timeRaw);
   }
 
   @override
@@ -481,9 +425,6 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
               final statusOptions = isCreator
                   ? _creatorStatusOptions
                   : (isAssignee ? _assigneeStatusOptions : const <String>[]);
-
-              final preferredStatus = _preferredStatusForUser(task, isAssignee: isAssignee);
-              final effectiveStatus = _selectedStatus ?? preferredStatus;
 
               final statusStyle = _statusChipStyle(colors, task.status);
               final priorityColor = _priorityColor(colors, task.priority);
@@ -721,10 +662,16 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                               ),
                             ),
                           DropdownButtonFormField<String>(
-                            key: ValueKey<String>('status-$effectiveStatus-${task.updatedAt}'),
-                            initialValue: statusOptions.contains(effectiveStatus)
-                                ? effectiveStatus
-                                : statusOptions.first,
+                            key: ValueKey<String>('status-picker-${task.updatedAt}'),
+                            value: _selectedStatus != null &&
+                                    statusOptions.contains(_selectedStatus)
+                                ? _selectedStatus
+                                : null,
+                            hint: Text(
+                              'Select status',
+                              style: TextStyle(color: colors.textHint, fontSize: 14),
+                            ),
+                            isExpanded: true,
                             dropdownColor: colors.surface,
                             style: TextStyle(color: colors.textPrimary, fontSize: 14),
                             items: statusOptions
@@ -749,9 +696,10 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                             child: FilledButton(
                               onPressed:
                                   _appController.updateTaskStatusLoading ||
-                                      !statusOptions.contains(effectiveStatus)
+                                      _selectedStatus == null ||
+                                      !statusOptions.contains(_selectedStatus)
                                   ? null
-                                  : () => _updateStatus(effectiveStatus),
+                                  : _updateStatus,
                               style: FilledButton.styleFrom(
                                 backgroundColor: colors.primary,
                                 foregroundColor: colors.textOnPrimary,

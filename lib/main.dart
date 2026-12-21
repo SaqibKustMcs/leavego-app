@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -25,12 +26,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 }
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
-  // Trust newer SSL intermediates on older Android trust stores.
-  HttpOverrides.global = await AppHttpOverrides.create();
-
+Future<void> _initFirebaseAndPush() async {
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -39,6 +35,13 @@ Future<void> main() async {
     // Older devices without Play Services should still be able to use the API.
     debugPrint('Firebase init skipped/failed: $e\n$st');
   }
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Trust newer SSL intermediates on older Android trust stores.
+  HttpOverrides.global = await AppHttpOverrides.create();
 
   // Detect iOS reinstall and clear any Keychain auth token left behind.
   await SessionStorage.init();
@@ -50,7 +53,11 @@ Future<void> main() async {
   Get.put(themeController, permanent: true);
   await themeController.init();
   await Get.putAsync(() => ConnectivityService().init(), permanent: true);
+
   runApp(const LeaveProApp());
+
+  // Do not block first frame on FCM / local notifications setup.
+  unawaited(_initFirebaseAndPush());
 }
 
 class LeaveProApp extends StatelessWidget {

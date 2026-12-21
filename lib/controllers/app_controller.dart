@@ -1491,6 +1491,8 @@ class AppController extends ChangeNotifier {
       }
       final msg = await _apiService.readAllNotifications(token: token);
       unreadCount = 0;
+      _markAllNotificationsReadLocal();
+      notifyListeners();
       await loadNotifications(refresh: true);
       return msg;
     } catch (e) {
@@ -1503,29 +1505,17 @@ class AppController extends ChangeNotifier {
   }
 
   void _markNotificationReadLocal(String notificationId) {
-    final updated = notifications
-        .map(
-          (n) => n.id == notificationId
-              ? AppNotificationItem(
-                  id: n.id,
-                  userId: n.userId,
-                  title: n.title,
-                  message: n.message,
-                  type: n.type,
-                  isRead: true,
-                  createdAt: n.createdAt,
-                  updatedAt: n.updatedAt,
-                  readAt: n.readAt,
-                  relatedId: n.relatedId,
-                  taskId: n.taskId,
-                  leaveRequestId: n.leaveRequestId,
-                  data: n.data,
-                )
-              : n,
-        )
+    notifications = notifications
+        .map((n) => n.id == notificationId ? n.markRead() : n)
         .toList();
-    notifications = updated;
   }
+
+  void _markAllNotificationsReadLocal() {
+    notifications = notifications.map((n) => n.isRead ? n : n.markRead()).toList();
+  }
+
+  int get unreadNotificationsInLoadedList =>
+      notifications.where((n) => n.isUnread).length;
 
   Future<String?> readNotification({required String notificationId}) async {
     // Avoid duplicate API calls if already marked read.

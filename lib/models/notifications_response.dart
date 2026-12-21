@@ -148,8 +148,28 @@ class AppNotificationItem {
   final String? leaveRequestId;
   final Map<String, dynamic> data;
 
+  bool get isUnread => !isRead;
+
+  AppNotificationItem markRead() {
+    return AppNotificationItem(
+      id: id,
+      userId: userId,
+      title: title,
+      message: message,
+      type: type,
+      isRead: true,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      readAt: readAt,
+      relatedId: relatedId,
+      taskId: taskId,
+      leaveRequestId: leaveRequestId,
+      data: data,
+    );
+  }
+
   factory AppNotificationItem.fromJson(Map<String, dynamic> json) {
-    final isRead = _toBool(json['is_read']);
+    final isRead = _resolveIsRead(json);
     final dataRaw = json['data'];
     Map<String, dynamic> data = <String, dynamic>{};
     if (dataRaw is Map<String, dynamic>) {
@@ -195,7 +215,7 @@ class AppNotificationItem {
       isRead: isRead,
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
-      readAt: json['read_at']?.toString(),
+      readAt: _firstNonEmpty(<dynamic>[json['read_at'], json['readAt']]),
       relatedId: relatedId,
       taskId: taskId,
       leaveRequestId: leaveRequestId,
@@ -213,9 +233,22 @@ class AppNotificationItem {
     return null;
   }
 
+  static bool _resolveIsRead(Map<String, dynamic> json) {
+    for (final key in <String>['is_read', 'isRead', 'read']) {
+      if (json.containsKey(key)) {
+        return _toBool(json[key]);
+      }
+    }
+    final readAt = _firstNonEmpty(<dynamic>[json['read_at'], json['readAt']]);
+    if (readAt != null) return true;
+    return false;
+  }
+
   static bool _toBool(dynamic value) {
     if (value is bool) return value;
+    if (value is int) return value != 0;
     final raw = value?.toString().trim().toLowerCase() ?? '';
+    if (raw == '0' || raw == 'false' || raw == 'no') return false;
     return raw == '1' || raw == 'true' || raw == 'yes';
   }
 }
